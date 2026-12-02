@@ -1,0 +1,3576 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Russian Drain INC — Платформа баз данных и проверка Telegram</title>
+
+  <!-- SheetJS для импорта и многолистового экспорта .xlsx / .xls -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+  <style>
+    /* =====================================================================
+       ТОКЕНЫ ДИЗАЙНА: RENDER.COM ARCHITECTURAL AESTHETIC
+       ===================================================================== */
+    :root {
+      --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      --radius-none: 0px;
+      --radius-sm: 2px;
+      --radius-md: 4px;
+
+      /* Deep Obsidian Dark Mode (#0A0B0E) */
+      --bg-base: #0A0B0E;
+      --surface-nav: rgba(10, 11, 14, 0.78);
+      --surface-panel: rgba(13, 15, 20, 0.80);
+      --surface-elevated: rgba(18, 20, 27, 0.88);
+      --surface-input: rgba(8, 9, 12, 0.92);
+      --surface-hover: rgba(255, 255, 255, 0.055);
+      --surface-active: rgba(255, 255, 255, 0.10);
+
+      --border-hairline: rgba(255, 255, 255, 0.12);
+      --border-strong: rgba(255, 255, 255, 0.26);
+      --border-subtle: rgba(255, 255, 255, 0.07);
+
+      --text-primary: #F5F6FA;
+      --text-secondary: #989BA8;
+      --text-tertiary: #636675;
+
+      --btn-primary-bg: #F5F6FA;
+      --btn-primary-text: #0A0B0E;
+      --btn-primary-hover: #E1E3ED;
+
+      --accent-hero: #7B2FF7;
+      --accent-work: #2563EB;
+      --accent-tg: #00C2A8;
+
+      --status-ok: #30D158;
+      --status-warn: #FF9F0A;
+      --status-err: #FF453A;
+
+      --crosshair-color: rgba(255, 255, 255, 0.42);
+      --focus-ring: 0 0 0 2px rgba(245, 246, 250, 0.32);
+
+      --fallback-bg: radial-gradient(ellipse 90% 60% at 50% 0%, #1d1042 0%, #0A0B0E 72%);
+    }
+
+    /* Clean Editorial Alabaster Light Theme */
+    [data-theme="light"] {
+      --bg-base: #F7F8FA;
+      --surface-nav: rgba(247, 248, 250, 0.84);
+      --surface-panel: rgba(255, 255, 255, 0.84);
+      --surface-elevated: rgba(255, 255, 255, 0.94);
+      --surface-input: rgba(255, 255, 255, 0.96);
+      --surface-hover: rgba(10, 11, 14, 0.045);
+      --surface-active: rgba(10, 11, 14, 0.085);
+
+      --border-hairline: rgba(10, 11, 14, 0.13);
+      --border-strong: rgba(10, 11, 14, 0.28);
+      --border-subtle: rgba(10, 11, 14, 0.08);
+
+      --text-primary: #0A0B0E;
+      --text-secondary: #4B4E5C;
+      --text-tertiary: #797D8E;
+
+      --btn-primary-bg: #0A0B0E;
+      --btn-primary-text: #F7F8FA;
+      --btn-primary-hover: #222530;
+
+      --accent-hero: #6420D6;
+      --accent-work: #1D4ED8;
+      --accent-tg: #008B78;
+
+      --status-ok: #178033;
+      --status-warn: #B85D00;
+      --status-err: #C91D2B;
+
+      --crosshair-color: rgba(10, 11, 14, 0.44);
+      --focus-ring: 0 0 0 2px rgba(10, 11, 14, 0.24);
+
+      --fallback-bg: radial-gradient(ellipse 90% 60% at 50% 0%, #e7e2fa 0%, #F7F8FA 72%);
+    }
+
+    /* =====================================================================
+       БАЗОВАЯ РАЗМЕТКА И МНОГОСЛОЙНЫЙ ЖИВОЙ ФОН
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-ui);
+      font-size: 14px;
+      letter-spacing: -0.011em;
+      color: var(--text-primary);
+      background: transparent;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    #wallpaper-fallback {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: var(--fallback-bg);
+    }
+
+    #wallpaper-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+      display: block;
+    }
+
+    #wallpaper-grain {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .page-wrapper {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      background: transparent;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Архитектурные направляющие (Render Rails) */
+    .rail-container {
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      border-left: 1px solid var(--border-hairline);
+      border-right: 1px solid var(--border-hairline);
+      position: relative;
+    }
+
+    /* Угловые архитектурные крестики '+' */
+    .crosshair-box {
+      position: relative;
+    }
+    .crosshair-box::before,
+    .crosshair-box::after {
+      content: "+";
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1;
+      color: var(--crosshair-color);
+      pointer-events: none;
+      z-index: 5;
+      user-select: none;
+      top: -7px;
+    }
+    .crosshair-box::before { left: -5px; }
+    .crosshair-box::after { right: -5px; }
+
+    .crosshair-bottom {
+      position: relative;
+    }
+    .crosshair-bottom::before,
+    .crosshair-bottom::after {
+      content: "+";
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1;
+      color: var(--crosshair-color);
+      pointer-events: none;
+      z-index: 5;
+      user-select: none;
+      bottom: -7px;
+    }
+    .crosshair-bottom::before { left: -5px; }
+    .crosshair-bottom::after { right: -5px; }
+
+    /* Плавное появление секций при скролле */
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =====================================================================
+       STICKY ВЕРХНЯЯ ПАНЕЛЬ НАВИГАЦИИ
+       ===================================================================== */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--surface-nav);
+      backdrop-filter: blur(18px) saturate(145%);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .top-nav-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 20px;
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border-left: 1px solid var(--border-hairline);
+      border-right: 1px solid var(--border-hairline);
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 14.5px;
+      letter-spacing: -0.03em;
+      white-space: nowrap;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-elevated);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+    }
+
+    .scroll-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+    }
+
+    .scroll-nav-link {
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .scroll-nav-link:hover {
+      color: var(--text-primary);
+      background: var(--surface-hover);
+    }
+
+    .scroll-nav-link.is-active {
+      color: var(--text-primary);
+      background: var(--surface-active);
+      border-color: var(--border-hairline);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .theme-switch {
+      display: inline-flex;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--surface-input);
+    }
+
+    .theme-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .theme-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .theme-btn.is-active {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+    }
+
+    /* =====================================================================
+       КОНТРОЛЫ: ОСТРАЯ ГЕОМЕТРИЧЕСКАЯ ЭСТЕТИКА
+       ===================================================================== */
+    .btn {
+      appearance: none;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--surface-active);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active {
+      opacity: 0.82;
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    .btn-lg {
+      padding: 12px 22px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+      border-color: var(--btn-primary-bg);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: var(--btn-primary-hover);
+      border-color: var(--btn-primary-hover);
+    }
+
+    .btn-accent-tg {
+      background: var(--accent-tg);
+      color: #051210;
+      border-color: var(--accent-tg);
+      font-weight: 600;
+    }
+
+    .btn-accent-tg:hover {
+      opacity: 0.9;
+    }
+
+    .btn-danger {
+      color: var(--status-err);
+      border-color: rgba(255, 69, 58, 0.38);
+      background: rgba(255, 69, 58, 0.08);
+    }
+
+    .btn-danger:hover {
+      background: rgba(255, 69, 58, 0.16);
+      border-color: var(--status-err);
+    }
+
+    .icon-btn {
+      appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-active);
+      border-color: var(--border-hairline);
+      color: var(--text-primary);
+    }
+
+    .icon-btn.is-danger:hover {
+      background: rgba(255, 69, 58, 0.14);
+      border-color: rgba(255, 69, 58, 0.4);
+      color: var(--status-err);
+    }
+
+    .field-label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      font-family: var(--font-ui);
+      font-size: 13.5px;
+      color: var(--text-primary);
+      background: var(--surface-input);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input::placeholder, .textarea::placeholder {
+      color: var(--text-tertiary);
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--border-strong);
+      box-shadow: var(--focus-ring);
+    }
+
+    .textarea {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      resize: vertical;
+      min-height: 162px;
+      line-height: 1.55;
+    }
+
+    /* =====================================================================
+       СЕКЦИЯ 1: HERO (#hero)
+       ===================================================================== */
+    .hero-section {
+      min-height: calc(100vh - 59px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .hero-main {
+      padding: 84px 44px 64px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--accent-hero);
+      display: inline-block;
+    }
+
+    .hero-title {
+      font-size: clamp(44px, 7vw, 84px);
+      font-weight: 700;
+      letter-spacing: -0.045em;
+      line-height: 0.98;
+      margin: 0 0 24px;
+      color: var(--text-primary);
+      max-width: 920px;
+    }
+
+    .hero-slogan {
+      font-size: clamp(16px, 2vw, 21px);
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      color: var(--text-secondary);
+      max-width: 700px;
+      margin: 0 0 38px;
+      line-height: 1.45;
+    }
+
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .capabilities-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--border-hairline);
+      background: var(--surface-panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .cap-cell {
+      padding: 26px 28px;
+      border-right: 1px solid var(--border-hairline);
+    }
+
+    .cap-cell:last-child {
+      border-right: none;
+    }
+
+    .cap-index {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.06em;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .cap-desc {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .scroll-cue {
+      border-top: 1px solid var(--border-hairline);
+      padding: 12px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-tertiary);
+      background: var(--surface-panel);
+    }
+
+    /* =====================================================================
+       ПОЛОСА МЕТРИК (5 МЕТРИК)
+       ===================================================================== */
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      border-bottom: 1px solid var(--border-hairline);
+      background: var(--surface-elevated);
+    }
+
+    .metric-cell {
+      padding: 18px 20px;
+      border-right: 1px solid var(--border-hairline);
+    }
+
+    .metric-cell:last-child {
+      border-right: none;
+    }
+
+    .metric-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 23px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+    }
+
+    /* =====================================================================
+       ГЛАВЫ / СЕКЦИИ
+       ===================================================================== */
+    .chapter-section {
+      border-bottom: 1px solid var(--border-hairline);
+      scroll-margin-top: 59px;
+    }
+
+    .chapter-header {
+      padding: 52px 36px 30px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: var(--surface-panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .chapter-index {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .chapter-title {
+      font-size: clamp(26px, 3.8vw, 40px);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+      margin: 0 0 10px;
+      color: var(--text-primary);
+    }
+
+    .chapter-subtitle {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      margin: 0;
+      max-width: 680px;
+    }
+
+    .section-body {
+      padding: 28px 32px 36px;
+      background: var(--surface-panel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .panel-box {
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      background: var(--surface-elevated);
+      padding: 22px;
+    }
+
+    .section-title {
+      font-size: 15.5px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      margin: 0 0 4px;
+      color: var(--text-primary);
+    }
+
+    .section-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin: 0 0 16px;
+    }
+
+    /* =====================================================================
+       СЕКЦИЯ 2: ИМПОРТ И БАЗА НОМЕРОВ (#workspace)
+       ===================================================================== */
+    .import-layout {
+      display: grid;
+      grid-template-columns: 0.95fr 1.15fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .dropzone {
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-input);
+      min-height: 196px;
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .dropzone:hover, .dropzone.is-dragover {
+      border-color: var(--text-primary);
+      background: var(--surface-hover);
+    }
+
+    .dropzone-title {
+      font-size: 14px;
+      font-weight: 500;
+      margin: 12px 0 4px;
+    }
+
+    .dropzone-sub {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .line-counter {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .line-counter.is-over {
+      color: var(--status-warn);
+    }
+
+    .progress-wrap {
+      margin: 18px 0 22px;
+      padding: 14px 16px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background: var(--surface-elevated);
+    }
+
+    .progress-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 8px;
+      color: var(--text-secondary);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      background: var(--surface-input);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--text-primary);
+      transition: width 0.12s linear;
+    }
+
+    .summary-bar {
+      margin: 18px 0 24px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background: var(--surface-elevated);
+      overflow: hidden;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .summary-cell {
+      padding: 14px 16px;
+      border-right: 1px solid var(--border-hairline);
+    }
+
+    .summary-cell:last-child {
+      border-right: none;
+    }
+
+    .summary-cell span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .summary-cell strong {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .disclosure {
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .disclosure:first-of-type {
+      border-top: none;
+    }
+
+    .disclosure summary {
+      list-style: none;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    .disclosure summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .disclosure summary:hover {
+      color: var(--text-primary);
+      background: var(--surface-hover);
+    }
+
+    .dupes-toolbar {
+      padding: 8px 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .dupe-chips {
+      padding: 0 16px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+
+    .chip {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-input);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+    }
+
+    .chip.is-bl {
+      border-color: rgba(255, 69, 58, 0.35);
+      color: var(--status-err);
+    }
+
+    /* Тулбары и таблицы */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .toolbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 200px;
+      max-width: 270px;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-tertiary);
+      pointer-events: none;
+    }
+
+    .search-wrap .input {
+      padding-left: 34px;
+    }
+
+    .table-wrap {
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background: var(--surface-elevated);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    th {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-tertiary);
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-hairline);
+      white-space: nowrap;
+      background: var(--surface-input);
+    }
+
+    td {
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover td {
+      background: var(--surface-hover);
+    }
+
+    .source-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-input);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .status-tag {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-input);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .status-tag.is-alive {
+      color: var(--status-ok);
+      border-color: rgba(48, 209, 88, 0.42);
+    }
+
+    .status-tag.is-bl {
+      color: var(--status-err);
+      border-color: rgba(255, 69, 58, 0.42);
+    }
+
+    .status-tag.is-demo {
+      color: var(--status-warn);
+      border-color: rgba(255, 159, 10, 0.42);
+    }
+
+    .empty-state {
+      padding: 38px 20px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    .pagination-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+      padding: 10px 14px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background: var(--surface-elevated);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .pagination-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* =====================================================================
+       СЕКЦИЯ 3: ПРОВЕРКА ТГ (#tgcheck)
+       ===================================================================== */
+    .tg-controls-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      width: 100%;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background: var(--surface-input);
+      overflow: hidden;
+    }
+
+    .mode-btn {
+      appearance: none;
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .mode-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .mode-btn.is-active {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+      font-weight: 600;
+    }
+
+    .tg-polling-box {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border: 1px solid rgba(0, 194, 168, 0.42);
+      border-radius: var(--radius-sm);
+      background: rgba(0, 194, 168, 0.07);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .tg-error-box {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border: 1px solid rgba(255, 159, 10, 0.42);
+      border-radius: var(--radius-sm);
+      background: rgba(255, 159, 10, 0.08);
+      font-size: 12.5px;
+      color: var(--text-primary);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .results-tabs {
+      display: flex;
+      align-items: stretch;
+      border: 1px solid var(--border-hairline);
+      border-bottom: none;
+      background: var(--surface-input);
+      margin-top: 24px;
+    }
+
+    .res-tab {
+      appearance: none;
+      border: none;
+      border-right: 1px solid var(--border-hairline);
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-ui);
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 13px 20px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .res-tab:hover {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+    }
+
+    .res-tab.is-active {
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      border-bottom-color: var(--accent-tg);
+      font-weight: 600;
+    }
+
+    .res-tab.is-bl-tab.is-active {
+      border-bottom-color: var(--status-err);
+    }
+
+    .tab-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background: var(--surface-panel);
+      color: var(--text-secondary);
+    }
+
+    .results-panel {
+      border: 1px solid var(--border-hairline);
+      border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+      background: var(--surface-elevated);
+      padding: 20px;
+    }
+
+    .lines-box {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.65;
+      background: var(--surface-input);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      max-height: 240px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin-bottom: 18px;
+      color: var(--text-primary);
+    }
+
+    .tg-link {
+      color: var(--accent-tg);
+      text-decoration: none;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+
+    .tg-link:hover {
+      text-decoration: underline;
+    }
+
+    /* =====================================================================
+       ПОДВАЛ, МОДАЛЬНЫЕ ОКНА И ТОСТ
+       ===================================================================== */
+    .arch-footer {
+      background: var(--surface-panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 22px 32px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    .legal-links {
+      display: flex;
+      gap: 20px;
+    }
+
+    .legal-link {
+      appearance: none;
+      border: none;
+      background: transparent;
+      padding: 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+
+    .legal-link:hover {
+      color: var(--text-primary);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(6, 7, 10, 0.76);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      border-radius: var(--radius-md);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      padding: 24px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 0 0 10px;
+    }
+
+    .modal-body {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      margin: 0 0 22px;
+      max-height: 55vh;
+      overflow-y: auto;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 90;
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =====================================================================
+       АДАПТИВНОСТЬ
+       ===================================================================== */
+    @media (max-width: 980px) {
+      .top-nav-inner {
+        flex-wrap: wrap;
+        padding: 10px 16px;
+      }
+      .scroll-nav {
+        order: 3;
+        width: 100%;
+        padding-top: 6px;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .hero-main {
+        padding: 52px 24px 44px;
+      }
+      .capabilities-strip {
+        grid-template-columns: 1fr;
+      }
+      .cap-cell {
+        border-right: none;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+      .cap-cell:last-child {
+        border-bottom: none;
+      }
+      .metrics-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .metric-cell:nth-child(even) {
+        border-right: none;
+      }
+      .metric-cell {
+        border-bottom: 1px solid var(--border-hairline);
+      }
+      .metric-cell:last-child {
+        border-bottom: none;
+      }
+      .chapter-header {
+        padding: 36px 20px 24px;
+      }
+      .section-body {
+        padding: 20px 16px 28px;
+      }
+      .import-layout, .tg-controls-grid {
+        grid-template-columns: 1fr;
+      }
+      .summary-stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- СЛОЙ 0: БАЗОВЫЙ CSS-ГРАДИЕНТ -->
+  <div id="wallpaper-fallback" aria-hidden="true"></div>
+
+  <!-- СЛОЙ 0: ЖИВЫЕ 60FPS CANVAS 2D ОБОИ С МОРФИНГОМ ПО ГЛАВАМ СКРОЛЛА -->
+  <canvas id="wallpaper-canvas" aria-hidden="true"></canvas>
+
+  <!-- СЛОЙ 1: ТОНЧАЙШЕЕ ПЛЁНОЧНОЕ ЗЕРНО -->
+  <div id="wallpaper-grain" aria-hidden="true"></div>
+
+  <!-- СЛОЙ 2: ОСНОВНОЙ КОНТЕНТ -->
+  <div class="page-wrapper">
+
+    <!-- STICKY ВЕРХНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+    <header class="top-nav">
+      <div class="top-nav-inner">
+        <a href="#hero" class="brand-link">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 4h16v6H10v10H4V4z" />
+              <rect x="14" y="14" width="6" height="6" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+          <span>Russian Drain INC</span>
+        </a>
+
+        <nav class="scroll-nav" aria-label="Навигация по разделам">
+          <a href="#hero" class="scroll-nav-link is-active" data-spy="hero">Главная</a>
+          <a href="#workspace" class="scroll-nav-link" data-spy="workspace">База номеров</a>
+          <a href="#tgcheck" class="scroll-nav-link" data-spy="tgcheck">Проверка ТГ</a>
+          <a href="#log" class="scroll-nav-link" data-spy="log">Журнал</a>
+        </nav>
+
+        <div class="nav-actions">
+          <button class="btn btn-sm" id="wave-toggle" type="button" onclick="toggleWaveAnimation()">Пауза фона</button>
+
+          <div class="theme-switch" role="group" aria-label="Тема оформления">
+            <button class="theme-btn is-active" id="theme-dark" type="button" onclick="setTheme('dark')">Тёмная</button>
+            <button class="theme-btn" id="theme-light" type="button" onclick="setTheme('light')">Светлая</button>
+          </div>
+
+          <a href="#workspace" class="btn btn-sm btn-primary">Начать работу →</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="rail-container">
+
+      <!-- =================================================================
+           1. HERO SECTION (#hero)
+           ================================================================= -->
+      <section id="hero" class="hero-section crosshair-box">
+        <div class="hero-main">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span>RUSSIAN DRAIN INC // DIGITAL ENGINEERING</span>
+          </div>
+
+          <h1 class="hero-title">Russian Drain INC</h1>
+
+          <p class="hero-slogan">
+            Проектируем веб-платформы, Telegram Mini Apps и высоконагруженные боты под ключ — от чистой архитектуры до продакшена.
+          </p>
+
+          <div class="hero-cta-row">
+            <a href="#workspace" class="btn btn-lg btn-primary">Начать работу →</a>
+            <a href="#tgcheck" class="btn btn-lg">Проверка ТГ</a>
+          </div>
+        </div>
+
+        <div class="capabilities-strip crosshair-box">
+          <div class="cap-cell">
+            <div class="cap-index">01 / ВЕБ-ПЛАТФОРМЫ</div>
+            <p class="cap-desc">Высоконагруженные сайты, админ-панели и облачные веб-сервисы под ключ.</p>
+          </div>
+          <div class="cap-cell">
+            <div class="cap-index">02 / MINI APPS</div>
+            <p class="cap-desc">Нативные веб-приложения внутри Telegram с бесшовным интерфейсом.</p>
+          </div>
+          <div class="cap-cell">
+            <div class="cap-index">03 / БОТЫ И ПАЙПЛАЙНЫ</div>
+            <p class="cap-desc">Автоматизация баз данных, API-интеграции и потоковая обработка лидов.</p>
+          </div>
+        </div>
+
+        <div class="scroll-cue">
+          <span>Листайте вниз к базе номеров и проверке Telegram</span>
+          <span>↓ 01 // WORKSPACE</span>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           ПОЛОСА КЛЮЧЕВЫХ МЕТРИК
+           ================================================================= -->
+      <div class="metrics-strip crosshair-box" aria-label="Ключевые метрики">
+        <div class="metric-cell">
+          <div class="metric-label">В базе</div>
+          <div class="metric-value" id="metric-total">0</div>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-label">Отсеяно дублей</div>
+          <div class="metric-value" id="metric-dupes" style="color: var(--status-warn);">0</div>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-label">Живые ТГ</div>
+          <div class="metric-value" id="metric-alive" style="color: var(--accent-tg);">0</div>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-label">В ЧС</div>
+          <div class="metric-value" id="metric-blacklist" style="color: var(--status-err);">0</div>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-label">Последний прогон</div>
+          <div class="metric-value" id="metric-last-run" style="font-size: 18px; padding-top: 4px; color: var(--text-secondary);">-</div>
+        </div>
+      </div>
+
+      <!-- =================================================================
+           2. DATABASE & IMPORT WORKSPACE (#workspace)
+           ================================================================= -->
+      <section id="workspace" class="chapter-section crosshair-box reveal">
+        <div class="chapter-header">
+          <div class="chapter-index">01 // БАЗА ДАННЫХ И ИМПОРТ</div>
+          <h2 class="chapter-title">Загрузка и нормализация номеров</h2>
+          <p class="chapter-subtitle">
+            Импорт партий до 10 000 строк из файлов и буфера обмена, приведение к E.164 (+7), защита от дублей и локальное хранение в IndexedDB.
+          </p>
+        </div>
+
+        <div class="section-body">
+          <div style="margin-bottom: 18px; max-width: 440px;">
+            <label class="field-label" for="import-source-label">Источник / партия</label>
+            <input id="import-source-label" class="input" type="text" placeholder="Например: ППшка / Трафик / Ручной импорт" />
+          </div>
+
+          <div class="import-layout">
+            <!-- Загрузка файлом -->
+            <div class="panel-box">
+              <h3 class="section-title">Загрузка файла</h3>
+              <p class="section-desc">Поддерживаются .txt, .csv, .xlsx и .xls. До 10 000 строк за партию.</p>
+
+              <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Выбрать файл">
+                <input type="file" id="file-input" class="hidden" accept=".txt,.csv,.xlsx,.xls" />
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M12 16V4" />
+                  <path d="M7.5 8.5L12 4l4.5 4.5" />
+                  <path d="M4 16v3h16v-3" />
+                </svg>
+                <div class="dropzone-title">Перетащите файл сюда или нажмите</div>
+                <div class="dropzone-sub">IndexedDB (PhoneDBAdmin) // .TXT .CSV .XLSX</div>
+              </div>
+            </div>
+
+            <!-- Ручная вставка -->
+            <div class="panel-box">
+              <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+                <div>
+                  <h3 class="section-title">Ручная вставка</h3>
+                  <p class="section-desc" style="margin-bottom: 0;">Столбиком, через запятую или точку с запятой.</p>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                  <button class="btn btn-sm" type="button" onclick="loadTest100()">Тест: 100 (5 дублей)</button>
+                  <button class="btn btn-sm" type="button" onclick="loadTest10000()">Тест: 10 000 (500 дублей)</button>
+                </div>
+              </div>
+
+              <textarea id="manual-textarea" class="textarea" placeholder="+79991234567&#10;8 (916) 555-44-33&#10;9261112233" oninput="updateLineCounter()"></textarea>
+
+              <div class="line-counter" id="line-counter">
+                <span>Строк в поле: <strong class="mono" id="line-count-val">0</strong> / 10 000</span>
+                <span id="line-limit-note"></span>
+              </div>
+
+              <div class="row-actions">
+                <button class="btn" type="button" onclick="clearTextarea()">Очистить поле</button>
+                <button class="btn btn-primary" id="btn-process-manual" type="button" onclick="handleManualImport()">Обработать и добавить в базу</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Прогресс-бар обработки -->
+          <div id="import-progress" class="progress-wrap hidden">
+            <div class="progress-head">
+              <span id="progress-label">Обработка партии...</span>
+              <strong class="mono" id="progress-pct">0%</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+          </div>
+
+          <!-- Отчёт после прогона -->
+          <div id="import-summary" class="summary-bar hidden">
+            <div class="summary-stats">
+              <div class="summary-cell">
+                <span>Принято строк</span>
+                <strong id="sum-total">0</strong>
+              </div>
+              <div class="summary-cell">
+                <span>Добавлено уникальных</span>
+                <strong id="sum-added" style="color: var(--status-ok);">0</strong>
+              </div>
+              <div class="summary-cell">
+                <span>Отсеяно дублей</span>
+                <strong id="sum-dupes" style="color: var(--status-warn);">0</strong>
+              </div>
+              <div class="summary-cell">
+                <span>Ошибок формата</span>
+                <strong id="sum-invalid" style="color: var(--status-err);">0</strong>
+              </div>
+            </div>
+
+            <details id="dupes-disclosure" class="disclosure hidden">
+              <summary>
+                <span>Список отсеянных дублей (<span id="sum-dupes-count">0</span>)</span>
+                <span class="mono">+</span>
+              </summary>
+              <div class="dupes-toolbar">
+                <span id="dupes-cap-note"></span>
+                <button class="btn btn-sm" type="button" onclick="copyLastDupes()">Скопировать все дубли</button>
+              </div>
+              <div class="dupe-chips" id="dupes-list"></div>
+            </details>
+
+            <details id="invalid-disclosure" class="disclosure hidden">
+              <summary>
+                <span>Ошибки формата (<span id="sum-invalid-count">0</span>)</span>
+                <span class="mono">+</span>
+              </summary>
+              <div class="dupes-toolbar">
+                <span id="invalid-cap-note"></span>
+              </div>
+              <div class="dupe-chips" id="invalid-list"></div>
+            </details>
+          </div>
+
+          <!-- Таблица базы номеров -->
+          <div style="margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--border-hairline);">
+            <div class="toolbar">
+              <div class="toolbar-left">
+                <div class="search-wrap">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="M20 20l-3.5-3.5" />
+                  </svg>
+                  <input id="db-search" class="input" type="text" placeholder="Поиск по номеру или @юз" oninput="onSearchInput()" />
+                </div>
+
+                <select id="db-source-select" class="select" style="width: auto; min-width: 155px;" onchange="onFilterChange()">
+                  <option value="ALL">Все источники</option>
+                </select>
+
+                <select id="db-status-select" class="select" style="width: auto; min-width: 155px;" onchange="onFilterChange()">
+                  <option value="ALL">Все статусы</option>
+                  <option value="ALIVE">Живые ТГ</option>
+                  <option value="UNCHECKED">Не проверены</option>
+                  <option value="BLACKLIST">В ЧС</option>
+                </select>
+
+                <select id="db-page-size" class="select" style="width: auto; min-width: 112px;" onchange="onPageSizeChange()" aria-label="Строк на странице">
+                  <option value="50">50 / стр.</option>
+                  <option value="100" selected>100 / стр.</option>
+                  <option value="250">250 / стр.</option>
+                  <option value="500">500 / стр.</option>
+                </select>
+              </div>
+
+              <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                <button class="btn" type="button" onclick="copyFilteredList()">Копировать все номера</button>
+                <button class="btn" type="button" onclick="exportDatabase('txt')">Экспорт TXT</button>
+                <button class="btn" type="button" onclick="exportDatabase('xlsx')">Экспорт XLSX</button>
+                <button class="btn btn-danger" type="button" onclick="openClearModal()">Очистить базу</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width: 60px;">#</th>
+                    <th>Номер</th>
+                    <th>Telegram / Статус</th>
+                    <th>Источник</th>
+                    <th>Добавлен</th>
+                    <th style="text-align: right;">Действия</th>
+                  </tr>
+                </thead>
+                <tbody id="db-tbody"></tbody>
+              </table>
+              <div id="db-empty" class="empty-state hidden">
+                Записей не найдено. Добавьте номера выше или измените параметры фильтра.
+              </div>
+            </div>
+
+            <div id="db-pagination" class="pagination-bar hidden">
+              <span class="mono" id="pg-info">Страница 1 из 1 (0 записей)</span>
+              <div class="pagination-controls">
+                <button class="btn btn-sm" id="pg-first" type="button" onclick="goToPage(1)">Первая</button>
+                <button class="btn btn-sm" id="pg-prev" type="button" onclick="goToPage(currentPage - 1)">Назад</button>
+                <button class="btn btn-sm" id="pg-next" type="button" onclick="goToPage(currentPage + 1)">Вперёд</button>
+                <button class="btn btn-sm" id="pg-last" type="button" onclick="goToPage(totalPages)">Последняя</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           3. TELEGRAM BATCH VERIFICATION SECTION (#tgcheck)
+           ================================================================= -->
+      <section id="tgcheck" class="chapter-section crosshair-box reveal">
+        <div class="chapter-header">
+          <div class="chapter-index">02 // МАССОВАЯ ПРОВЕРКА TELEGRAM</div>
+          <h2 class="chapter-title">Облачный прогон базы и авто-ЧС</h2>
+          <p class="chapter-subtitle">
+            Пакетная проверка через облачный API (<span class="mono">/api/check-batch</span>) или в демо-режиме. Живые аккаунты выводятся с юзернеймом и активностью, пустые автоматически уходят в ЧС.
+          </p>
+        </div>
+
+        <div class="section-body">
+          <div class="panel-box">
+            <div class="tg-controls-grid">
+              <div>
+                <label class="field-label">Режим работы</label>
+                <div class="mode-switch" role="group" aria-label="Режим проверки">
+                  <button class="mode-btn is-active" id="tg-mode-cloud" type="button" onclick="setTgMode('cloud')">Облачный API (CheckNumber.AI)</button>
+                  <button class="mode-btn" id="tg-mode-demo" type="button" onclick="setTgMode('demo')">Демо-режим</button>
+                </div>
+              </div>
+
+              <div>
+                <label class="field-label" for="tg-task-type">Тип проверки</label>
+                <select id="tg-task-type" class="select">
+                  <option value="tg_active" selected>tg_active — Полный (@юз + онлайн/дни)</option>
+                  <option value="tg">tg — Базовый (только наличие ТГ)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="field-label" for="tg-source-mode">Источник номеров</label>
+                <select id="tg-source-mode" class="select" onchange="onTgSourceModeChange()">
+                  <option value="db" selected>Вся база без ЧС</option>
+                  <option value="manual">Вставить список вручную</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="tg-manual-wrap" class="hidden" style="margin-bottom: 16px;">
+              <label class="field-label" for="tg-manual-input">Список номеров для проверки</label>
+              <textarea id="tg-manual-input" class="textarea" style="min-height: 110px;" placeholder="+79991234567&#10;+79165554433"></textarea>
+            </div>
+
+            <div class="row-actions" style="margin-top: 6px;">
+              <span class="mono" style="font-size: 12px; color: var(--text-secondary);" id="tg-target-count">
+                Готово к проверке из базы (без ЧС): 0 номеров
+              </span>
+              <button class="btn btn-lg btn-accent-tg" id="btn-run-tg-batch" type="button" onclick="startTgBatchVerification()">
+                Запустить проверку пачки
+              </button>
+            </div>
+
+            <!-- Статус опроса (Polling) -->
+            <div id="tg-polling-box" class="tg-polling-box hidden">
+              <div>
+                <strong id="tg-poll-title">Отправка пачки в облако...</strong>
+                <div class="mono" style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;" id="tg-poll-sub">
+                  Ожидание ответа от /api/check-batch
+                </div>
+              </div>
+              <button class="btn btn-sm" type="button" onclick="cancelTgPolling()">Остановить ожидание</button>
+            </div>
+
+            <!-- Ошибка подключения к облачному API -->
+            <div id="tg-error-box" class="tg-error-box hidden">
+              <div>
+                <strong>Облачный API недоступен или вернул ошибку.</strong> Проверьте деплой на Render и переменную <span class="mono">CHECKNUMBER_API_KEY</span>, либо протестируйте интерфейс в демо-режиме.
+              </div>
+              <button class="btn btn-sm" type="button" onclick="setTgMode('demo'); startTgBatchVerification();">
+                Запустить в демо-режиме
+              </button>
+            </div>
+          </div>
+
+          <!-- Вкладки результатов: Живые аккаунты ТГ / Чёрный список (ЧС) -->
+          <div class="results-tabs" role="tablist">
+            <button class="res-tab is-active" id="res-tab-alive" type="button" onclick="switchResultsTab('alive')">
+              Живые аккаунты ТГ <span class="tab-badge" id="badge-alive-count">0</span>
+            </button>
+            <button class="res-tab is-bl-tab" id="res-tab-blacklist" type="button" onclick="switchResultsTab('blacklist')">
+              Чёрный список (ЧС) <span class="tab-badge" id="badge-bl-count">0</span>
+            </button>
+          </div>
+
+          <!-- Панель 1: Живые аккаунты ТГ -->
+          <div id="panel-alive" class="results-panel">
+            <div class="toolbar">
+              <div>
+                <h3 class="section-title">Найденные профили Telegram</h3>
+                <p class="section-desc" style="margin-bottom: 0;">Готовый список в формате <span class="mono">номер - @юз (ссылка) - активность</span> и таблица.</p>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                <button class="btn btn-sm btn-primary" type="button" onclick="copyAliveLines()">Скопировать весь список</button>
+                <button class="btn btn-sm" type="button" onclick="exportTgResults('txt')">Экспорт TXT</button>
+                <button class="btn btn-sm" type="button" onclick="exportTgResults('xlsx')">Экспорт XLSX</button>
+              </div>
+            </div>
+
+            <div class="lines-box" id="alive-lines-preview">Список пуст. Запустите проверку пачки выше.</div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width: 55px;">#</th>
+                    <th>Номер</th>
+                    <th>Username / Ссылка</th>
+                    <th>Активность</th>
+                    <th style="text-align: right;">Копировать</th>
+                  </tr>
+                </thead>
+                <tbody id="alive-tbody"></tbody>
+              </table>
+              <div id="alive-empty" class="empty-state">
+                Живых аккаунтов пока нет.
+              </div>
+            </div>
+          </div>
+
+          <!-- Панель 2: Чёрный список (ЧС) -->
+          <div id="panel-blacklist" class="results-panel hidden">
+            <div class="toolbar">
+              <div>
+                <h3 class="section-title">Чёрный список (пустые / скрытые номера)</h3>
+                <p class="section-desc" style="margin-bottom: 0;">Эти номера автоматически исключаются из повторных прогонов.</p>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                <button class="btn btn-sm" type="button" onclick="copyBlacklist()">Скопировать ЧС</button>
+                <button class="btn btn-sm btn-danger" type="button" onclick="clearBlacklist()">Очистить ЧС</button>
+              </div>
+            </div>
+
+            <div class="dupe-chips" id="blacklist-chips" style="padding: 0; max-height: 280px;"></div>
+            <div id="blacklist-empty" class="empty-state">
+              Чёрный список пуст.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           4. ЖУРНАЛ ОПЕРАЦИЙ (#log)
+           ================================================================= -->
+      <section id="log" class="chapter-section crosshair-box reveal">
+        <div class="chapter-header">
+          <div class="chapter-index">03 // ЖУРНАЛ ОПЕРАЦИЙ</div>
+          <h2 class="chapter-title">История импорта и проверок</h2>
+          <p class="chapter-subtitle">
+            Полный аудит загруженных баз, отсеянных дублей и результатов облачных прогонов Telegram.
+          </p>
+        </div>
+
+        <div class="section-body">
+          <div class="toolbar">
+            <div>
+              <h3 class="section-title">Лог событий</h3>
+              <p class="section-desc" style="margin-bottom: 0;">Хранится локально в IndexedDB (PhoneDBAdmin).</p>
+            </div>
+            <button class="btn btn-danger" type="button" onclick="clearLogs()">Очистить журнал</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Дата и время</th>
+                  <th>Операция / Источник</th>
+                  <th>Всего</th>
+                  <th>Добавлено / Живые</th>
+                  <th>Дубли / В ЧС</th>
+                  <th>Ошибки</th>
+                </tr>
+              </thead>
+              <tbody id="log-tbody"></tbody>
+            </table>
+            <div id="log-empty" class="empty-state hidden">
+              Журнал операций пуст.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ПОДВАЛ -->
+      <footer class="arch-footer crosshair-bottom">
+        <div>
+          <strong style="color: var(--text-primary);">Russian Drain INC</strong>
+          <span style="margin: 0 10px;">//</span>
+          <span id="storage-badge">Хранилище: IndexedDB (PhoneDBAdmin)</span>
+        </div>
+        <div class="legal-links">
+          <button class="legal-link" type="button" onclick="openLegalModal('terms')">Оферта</button>
+          <button class="legal-link" type="button" onclick="openLegalModal('privacy')">Политика данных</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ПОДТВЕРЖДЕНИЯ ОЧИСТКИ БАЗЫ -->
+  <div id="modal-clear" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="clear-modal-title">
+    <div class="modal-sheet">
+      <h3 class="modal-title" id="clear-modal-title">Очистить базу номеров?</h3>
+      <p class="modal-body">Все сохранённые номера, результаты проверки ТГ и чёрный список будут удалены из локального хранилища браузера. Отменить это действие невозможно.</p>
+      <div class="modal-actions">
+        <button class="btn" type="button" onclick="closeModal('modal-clear')">Отмена</button>
+        <button class="btn btn-danger" type="button" onclick="confirmClearDatabase()">Очистить базу</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ЮРИДИЧЕСКОЙ ИНФОРМАЦИИ -->
+  <div id="modal-legal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="legal-modal-title">
+    <div class="modal-sheet">
+      <h3 class="modal-title" id="legal-modal-title"></h3>
+      <div class="modal-body" id="legal-modal-body"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" type="button" onclick="closeModal('modal-legal')">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ТОСТ-УВЕДОМЛЕНИЕ -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* =====================================================================
+       1. ЖИВЫЕ 60FPS CANVAS 2D ОБОИ С ПЛАВНЫМ МОРФИНГОМ ПО ГЛАВАМ СКРОЛЛА
+       ===================================================================== */
+    const waveState = {
+      paused: false,
+      theme: 'dark',
+      lightMix: 0,
+      targetLightMix: 0,
+      scrollProgress: 0,      // 0 = Hero, 1 = Workspace, 2 = TG Check
+      targetScrollProgress: 0,
+      mouseX: 0.5,
+      mouseY: 0.5,
+      smoothMX: 0.5,
+      smoothMY: 0.5,
+      time: 0
+    };
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function lerpRGB(c1, c2, t) {
+      return [
+        lerp(c1[0], c2[0], t),
+        lerp(c1[1], c2[1], t),
+        lerp(c1[2], c2[2], t)
+      ];
+    }
+
+    function rgbStr(c) {
+      return `rgb(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])})`;
+    }
+
+    function computeScrollChapterProgress() {
+      const wsEl = document.getElementById('workspace');
+      const tgEl = document.getElementById('tgcheck');
+      if (!wsEl || !tgEl) return 0;
+
+      const y = window.scrollY + window.innerHeight * 0.35;
+      const wsTop = wsEl.offsetTop;
+      const tgTop = tgEl.offsetTop;
+
+      if (y <= wsTop) {
+        return Math.max(0, Math.min(1, y / Math.max(wsTop, 1)));
+      }
+      const span = Math.max(tgTop - wsTop, 1);
+      return 1 + Math.max(0, Math.min(1, (y - wsTop) / span));
+    }
+
+    function initWallpaper() {
+      const canvas = document.getElementById('wallpaper-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      window.addEventListener('pointermove', (e) => {
+        waveState.mouseX = e.clientX / Math.max(window.innerWidth || 1280, 1);
+        waveState.mouseY = e.clientY / Math.max(window.innerHeight || 720, 1);
+      }, { passive: true });
+
+      window.addEventListener('scroll', () => {
+        waveState.targetScrollProgress = computeScrollChapterProgress();
+      }, { passive: true });
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(window.innerWidth || 1280, 320);
+        const h = Math.max(window.innerHeight || 720, 240);
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        waveState.targetScrollProgress = computeScrollChapterProgress();
+      }
+
+      resize();
+      window.addEventListener('resize', resize);
+
+      // 3 главы тёмной темы (Obsidian #0A0B0E): Purple-Indigo -> Cobalt Blue -> Emerald-Teal
+      const DARK_CHAPTERS = [
+        {
+          bgTop: [10, 11, 14],
+          bgMid: [26, 14, 62],
+          bgBot: [10, 11, 14],
+          rib1: [123, 47, 247],
+          rib2: [79, 70, 229],
+          rib3: [38, 22, 92],
+          crest: [192, 152, 255],
+          grid: [138, 92, 255]
+        },
+        {
+          bgTop: [8, 12, 24],
+          bgMid: [15, 36, 88],
+          bgBot: [10, 11, 14],
+          rib1: [37, 99, 235],
+          rib2: [24, 58, 138],
+          rib3: [12, 28, 72],
+          crest: [156, 206, 255],
+          grid: [59, 130, 246]
+        },
+        {
+          bgTop: [7, 18, 26],
+          bgMid: [9, 48, 62],
+          bgBot: [10, 11, 14],
+          rib1: [0, 194, 168],
+          rib2: [13, 148, 136],
+          rib3: [8, 46, 54],
+          crest: [148, 248, 232],
+          grid: [20, 184, 166]
+        }
+      ];
+
+      // 3 главы светлой темы (Editorial Alabaster)
+      const LIGHT_CHAPTERS = [
+        {
+          bgTop: [247, 248, 250],
+          bgMid: [233, 227, 252],
+          bgBot: [247, 248, 250],
+          rib1: [144, 98, 248],
+          rib2: [108, 124, 246],
+          rib3: [214, 205, 248],
+          crest: [123, 47, 247],
+          grid: [110, 74, 220]
+        },
+        {
+          bgTop: [247, 248, 250],
+          bgMid: [222, 235, 253],
+          bgBot: [247, 248, 250],
+          rib1: [59, 130, 246],
+          rib2: [120, 174, 246],
+          rib3: [204, 224, 250],
+          crest: [29, 78, 216],
+          grid: [37, 99, 235]
+        },
+        {
+          bgTop: [247, 248, 250],
+          bgMid: [216, 244, 240],
+          bgBot: [247, 248, 250],
+          rib1: [20, 184, 166],
+          rib2: [66, 152, 212],
+          rib3: [198, 236, 232],
+          crest: [0, 139, 120],
+          grid: [13, 148, 136]
+        }
+      ];
+
+      function blendChapter(chapters, prog) {
+        const idx = prog < 1 ? 0 : 1;
+        const t = prog < 1 ? prog : (prog - 1);
+        const a = chapters[idx];
+        const b = chapters[idx + 1];
+        return {
+          bgTop: lerpRGB(a.bgTop, b.bgTop, t),
+          bgMid: lerpRGB(a.bgMid, b.bgMid, t),
+          bgBot: lerpRGB(a.bgBot, b.bgBot, t),
+          rib1: lerpRGB(a.rib1, b.rib1, t),
+          rib2: lerpRGB(a.rib2, b.rib2, t),
+          rib3: lerpRGB(a.rib3, b.rib3, t),
+          crest: lerpRGB(a.crest, b.crest, t),
+          grid: lerpRGB(a.grid, b.grid, t)
+        };
+      }
+
+      let lastTs = performance.now();
+
+      function drawFrame(ts) {
+        const dt = Math.min((ts - lastTs) / 1000, 0.05);
+        lastTs = ts;
+
+        if (!waveState.paused) {
+          waveState.time += dt;
+        }
+        waveState.smoothMX += (waveState.mouseX - waveState.smoothMX) * 0.05;
+        waveState.smoothMY += (waveState.mouseY - waveState.smoothMY) * 0.05;
+        waveState.lightMix += (waveState.targetLightMix - waveState.lightMix) * 0.08;
+        waveState.scrollProgress += (waveState.targetScrollProgress - waveState.scrollProgress) * 0.07;
+
+        const w = canvas.width;
+        const h = canvas.height;
+        const t = waveState.time;
+        const m = waveState.lightMix;
+        const p = waveState.scrollProgress;
+
+        const darkPal = blendChapter(DARK_CHAPTERS, p);
+        const lightPal = blendChapter(LIGHT_CHAPTERS, p);
+
+        const pal = {
+          bgTop: lerpRGB(darkPal.bgTop, lightPal.bgTop, m),
+          bgMid: lerpRGB(darkPal.bgMid, lightPal.bgMid, m),
+          bgBot: lerpRGB(darkPal.bgBot, lightPal.bgBot, m),
+          rib1: lerpRGB(darkPal.rib1, lightPal.rib1, m),
+          rib2: lerpRGB(darkPal.rib2, lightPal.rib2, m),
+          rib3: lerpRGB(darkPal.rib3, lightPal.rib3, m),
+          crest: lerpRGB(darkPal.crest, lightPal.crest, m),
+          grid: lerpRGB(darkPal.grid, lightPal.grid, m)
+        };
+
+        const px = (waveState.smoothMX - 0.5) * w * 0.04;
+        const py = (waveState.smoothMY - 0.5) * h * 0.03;
+
+        // 1. Фон неба
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+        bgGrad.addColorStop(0, rgbStr(pal.bgTop));
+        bgGrad.addColorStop(0.5, rgbStr(pal.bgMid));
+        bgGrad.addColorStop(1, rgbStr(pal.bgBot));
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // 2. Архитектурная перспективная сетка
+        const gridAlpha = lerp(0.11, 0.045, Math.min(p, 1)) * lerp(1, 0.65, m);
+        ctx.save();
+        ctx.strokeStyle = rgbStr(pal.grid);
+        ctx.globalAlpha = gridAlpha;
+        ctx.lineWidth = 1;
+        const cols = 12;
+        for (let i = 1; i < cols; i++) {
+          const xTop = (w / cols) * i + px * 0.25;
+          const xBot = w * 0.5 + (xTop - w * 0.5) * 1.45;
+          ctx.beginPath();
+          ctx.moveTo(xTop, 0);
+          ctx.lineTo(xBot, h);
+          ctx.stroke();
+        }
+        const rows = 8;
+        for (let j = 1; j < rows; j++) {
+          const yLine = (h / rows) * j + ((t * 14) % (h / rows)) * 0.25 + py * 0.3;
+          ctx.beginPath();
+          ctx.moveTo(0, yLine);
+          ctx.lineTo(w, yLine);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 3. Задняя шёлковая волна
+        const freq = lerp(0.28, 0.42, p * 0.5);
+        const y1L = h * (0.38 + p * 0.04) + Math.sin(t * freq) * h * 0.035 + py * 0.6;
+        const y1R = h * (0.30 - p * 0.03) + Math.cos(t * freq * 0.9) * h * 0.035 + py * 0.6;
+        ctx.save();
+        ctx.globalAlpha = lerp(0.32, 0.22, m);
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(0, y1L);
+        ctx.bezierCurveTo(
+          w * 0.32 + px, y1L - h * 0.14 + Math.cos(t * 0.32) * h * 0.04,
+          w * 0.68 + px, y1R + h * 0.16 + Math.sin(t * 0.28) * h * 0.04,
+          w, y1R
+        );
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        const g1 = ctx.createLinearGradient(0, h * 0.2, 0, h);
+        g1.addColorStop(0, rgbStr(pal.rib2));
+        g1.addColorStop(1, rgbStr(pal.bgBot));
+        ctx.fillStyle = g1;
+        ctx.fill();
+        ctx.restore();
+
+        // 4. Главная волна
+        const cL = h * (0.54 - p * 0.03) + Math.sin(t * 0.34 + 0.6) * h * 0.03 + py;
+        const cp1x = w * 0.34 + px * 1.1;
+        const cp1y = h * (0.72 - p * 0.08) + Math.cos(t * 0.30) * h * 0.05 + py;
+        const cp2x = w * 0.68 + px * 1.1;
+        const cp2y = h * (0.38 + p * 0.12) + Math.sin(t * 0.26 + 1.1) * h * 0.05 + py;
+        const cR = h * (0.42 + p * 0.04) + Math.cos(t * 0.28) * h * 0.035 + py;
+
+        ctx.save();
+        ctx.globalAlpha = lerp(0.48, 0.26, m);
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(0, cL);
+        ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, w, cR);
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        const g2 = ctx.createLinearGradient(0, h * 0.3, 0, h);
+        g2.addColorStop(0, rgbStr(pal.rib1));
+        g2.addColorStop(0.55, rgbStr(pal.rib3));
+        g2.addColorStop(1, rgbStr(pal.bgBot));
+        ctx.fillStyle = g2;
+        ctx.fill();
+        ctx.restore();
+
+        // 5. Тонкий световой гребень
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(0, cL);
+        ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, w, cR);
+        ctx.strokeStyle = rgbStr(pal.crest);
+        ctx.globalAlpha = lerp(0.26, 0.18, m);
+        ctx.lineWidth = Math.max(8, h * 0.011);
+        ctx.shadowColor = rgbStr(pal.crest);
+        ctx.shadowBlur = 18;
+        ctx.stroke();
+
+        ctx.globalAlpha = lerp(0.75, 0.55, m);
+        ctx.lineWidth = 1.6;
+        ctx.shadowBlur = 0;
+        ctx.stroke();
+        ctx.restore();
+
+        requestAnimationFrame(drawFrame);
+      }
+
+      drawFrame(performance.now());
+    }
+
+    function toggleWaveAnimation() {
+      waveState.paused = !waveState.paused;
+      document.getElementById('wave-toggle').textContent = waveState.paused ? 'Запустить фон' : 'Пауза фона';
+      showToast(waveState.paused ? 'Анимация фона на паузе' : 'Анимация фона возобновлена');
+    }
+
+    /* =====================================================================
+       2. SCROLLSPY И ПОЯВЛЕНИЕ СЕКЦИЙ ПРИ СКРОЛЛЕ
+       ===================================================================== */
+    function setupScrollSpyAndReveals() {
+      const revealEls = document.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in window) {
+        const revObs = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) entry.target.classList.add('is-visible');
+          });
+        }, { threshold: 0.06 });
+        revealEls.forEach(el => revObs.observe(el));
+      } else {
+        revealEls.forEach(el => el.classList.add('is-visible'));
+      }
+
+      const sections = ['hero', 'workspace', 'tgcheck', 'log'];
+      const navLinks = document.querySelectorAll('.scroll-nav-link');
+
+      function updateActiveNav() {
+        const y = window.scrollY + 180;
+        let current = 'hero';
+        for (let i = 0; i < sections.length; i++) {
+          const el = document.getElementById(sections[i]);
+          if (el && y >= el.offsetTop) current = sections[i];
+        }
+        navLinks.forEach(link => {
+          link.classList.toggle('is-active', link.getAttribute('data-spy') === current);
+        });
+      }
+
+      window.addEventListener('scroll', updateActiveNav, { passive: true });
+      updateActiveNav();
+    }
+
+    /* =====================================================================
+       3. ХРАНИЛИЩЕ IndexedDB (PhoneDBAdmin) + ФОЛЛБЭК В ПАМЯТЬ
+       ===================================================================== */
+    const MAX_BATCH_LIMIT = 10000;
+    const CHUNK_SIZE = 1000;
+    const REPORT_DOM_CAP = 200;
+
+    const IDB_NAME = 'PhoneDBAdmin';
+    const IDB_VERSION = 4;
+    let idbInstance = null;
+    let idbAvailable = false;
+
+    const memPhones = new Map();
+    const memBlacklist = new Set();
+    const memLogs = [];
+    const memSettings = new Map();
+
+    function openDatabase() {
+      return new Promise((resolve) => {
+        if (typeof indexedDB === 'undefined') {
+          resolve(null);
+          return;
+        }
+        try {
+          const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('phones')) db.createObjectStore('phones', { keyPath: 'phone' });
+            if (!db.objectStoreNames.contains('blacklist')) db.createObjectStore('blacklist', { keyPath: 'phone' });
+            if (!db.objectStoreNames.contains('logs')) db.createObjectStore('logs', { keyPath: 'id', autoIncrement: true });
+            if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'key' });
+          };
+          req.onsuccess = (e) => {
+            idbInstance = e.target.result;
+            idbAvailable = true;
+            resolve(idbInstance);
+          };
+          req.onerror = () => resolve(null);
+        } catch (err) {
+          resolve(null);
+        }
+      });
+    }
+
+    function idbGetAll(storeName) {
+      return new Promise((resolve) => {
+        if (!idbAvailable || !idbInstance) {
+          if (storeName === 'phones') resolve(Array.from(memPhones.values()));
+          else if (storeName === 'blacklist') resolve(Array.from(memBlacklist).map(p => ({ phone: p })));
+          else if (storeName === 'logs') resolve(memLogs.slice());
+          else resolve([]);
+          return;
+        }
+        try {
+          const tx = idbInstance.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        } catch (err) {
+          resolve([]);
+        }
+      });
+    }
+
+    function idbPutBatch(storeName, items) {
+      return new Promise((resolve) => {
+        if (!items || items.length === 0) {
+          resolve();
+          return;
+        }
+        if (!idbAvailable || !idbInstance) {
+          if (storeName === 'phones') items.forEach(item => memPhones.set(item.phone, item));
+          else if (storeName === 'blacklist') items.forEach(item => memBlacklist.add(item.phone));
+          else if (storeName === 'logs') items.forEach(item => memLogs.push(item));
+          else if (storeName === 'settings') items.forEach(item => memSettings.set(item.key, item.value));
+          resolve();
+          return;
+        }
+        try {
+          const tx = idbInstance.transaction(storeName, 'readwrite');
+          const store = tx.objectStore(storeName);
+          for (let i = 0; i < items.length; i++) store.put(items[i]);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (err) {
+          resolve();
+        }
+      });
+    }
+
+    function idbDelete(storeName, key) {
+      return new Promise((resolve) => {
+        if (!idbAvailable || !idbInstance) {
+          if (storeName === 'phones') memPhones.delete(key);
+          else if (storeName === 'blacklist') memBlacklist.delete(key);
+          resolve();
+          return;
+        }
+        try {
+          const tx = idbInstance.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).delete(key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (err) {
+          resolve();
+        }
+      });
+    }
+
+    function idbClear(storeName) {
+      return new Promise((resolve) => {
+        if (!idbAvailable || !idbInstance) {
+          if (storeName === 'phones') memPhones.clear();
+          else if (storeName === 'blacklist') memBlacklist.clear();
+          else if (storeName === 'logs') memLogs.length = 0;
+          resolve();
+          return;
+        }
+        try {
+          const tx = idbInstance.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (err) {
+          resolve();
+        }
+      });
+    }
+
+    /* =====================================================================
+       4. СОСТОЯНИЕ И ТЕСТОВЫЕ ДАННЫЕ
+       ===================================================================== */
+    const TEST_100_NUMBERS = [
+      '+79161014829', '+79251029374', '+79991042815', '+79031057261', '+79111068392',
+      '+79211074518', '+79651082947', '+79771096130', '+79811105482', '+79501127836',
+      '+79051139204', '+79151146751', '+79261158390', '+79311162478', '+79601179513',
+      '+79851183642', '+79162087491', '+79991194027', '+79011208563', '+79111217349',
+      '+79251226185', '+79031239470', '+79161245812', '+79651257039', '+79771264921',
+      '+79211278356', '+79501281694', '+79991042815', '+79811294708', '+79051306285',
+      '+79151319472', '+79261325801', '+79311337164', '+79601348920', '+79851352479',
+      '+79991367013', '+79011374856', '+79111389214', '+79251396507', '+79031408192',
+      '+79161413768', '+79263051940', '+79651429504', '+79771436182', '+79211447839',
+      '+79501452061', '+79811468495', '+79051471923', '+79151485370', '+79311496814',
+      '+79601502749', '+79851519386', '+79162087491', '+79991524601', '+79011538175',
+      '+79111547293', '+79251559048', '+79031563417', '+79161578926', '+79651581503',
+      '+79771594682', '+79211607219', '+79501618945', '+79034098263', '+79811623570',
+      '+79051639148', '+79151642781', '+79261658409', '+79311661952', '+79601674316',
+      '+79851687024', '+79991695831', '+79011702496', '+79111716853', '+79263051940',
+      '+79251729107', '+79031734582', '+79161748269', '+79651751934', '+79771766048',
+      '+79855016372', '+79211773815', '+79501789420', '+79811792657', '+79051805193',
+      '+79151817462', '+79261823908', '+79311838541', '+79034098263', '+79601841276',
+      '+79851856930', '+79991864018', '+79011879542', '+79111882167', '+79251897305',
+      '+79031904819', '+79161916254', '+79855016372', '+79651928741', '+79771935068'
+    ];
+
+    let records = [];
+    let phoneMap = new Map();
+    let blacklistSet = new Set();
+    let aliveResults = [];
+    let logs = [];
+    let lastSkippedDupes = [];
+    let lastInvalidLines = [];
+    let totalDupesAllTime = 0;
+
+    let tgMode = 'cloud'; // 'cloud' | 'demo'
+    let activePolling = false;
+    let pollAbortFlag = false;
+
+    let toastTimer = null;
+    let searchTimer = null;
+    let isProcessing = false;
+
+    let currentPage = 1;
+    let pageSize = 100;
+    let totalPages = 1;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      initWallpaper();
+      setupDropzone();
+      setupScrollSpyAndReveals();
+
+      await openDatabase();
+      document.getElementById('storage-badge').textContent = idbAvailable
+        ? 'Хранилище: IndexedDB (PhoneDBAdmin)'
+        : 'Хранилище: оперативная память (фоллбэк)';
+
+      const [savedPhones, savedBl, savedLogs, savedSettings] = await Promise.all([
+        idbGetAll('phones'),
+        idbGetAll('blacklist'),
+        idbGetAll('logs'),
+        idbGetAll('settings')
+      ]);
+
+      const settingsMap = new Map(savedSettings.map(s => [s.key, s.value]));
+      const savedTheme = settingsMap.get('theme') || localStorage.getItem('rd_theme') || 'dark';
+      setTheme(savedTheme, false);
+
+      const savedMode = settingsMap.get('tg_mode') || 'cloud';
+      setTgMode(savedMode, false);
+
+      records = savedPhones.sort((a, b) => (b.addedAt || '').localeCompare(a.addedAt || ''));
+      phoneMap = new Map(records.map(r => [r.phone, r]));
+      blacklistSet = new Set(savedBl.map(b => b.phone));
+      logs = savedLogs.sort((a, b) => (b.time || '').localeCompare(a.time || ''));
+      totalDupesAllTime = logs.reduce((acc, item) => acc + (Number(item.dupes) || 0), 0);
+
+      // Восстанавливаем список живых ТГ из сохранённых записей
+      aliveResults = records
+        .filter(r => r.tgStatus === 'alive')
+        .map(r => ({
+          phone: r.phone,
+          username: r.tgUsername || null,
+          link: r.tgUsername ? `https://t.me/${r.tgUsername}` : null,
+          activity: r.tgActivity || 'активен',
+          line: r.tgLine || formatAliveLine(r.phone, r.tgUsername, r.tgActivity || 'активен')
+        }));
+
+      updateMetrics();
+      refreshSourceDropdown();
+      renderDatabase();
+      renderTgResultsUI();
+      renderLogs();
+    });
+
+    function setTheme(theme, save = true) {
+      waveState.theme = theme;
+      waveState.targetLightMix = theme === 'light' ? 1 : 0;
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('theme-dark').classList.toggle('is-active', theme === 'dark');
+      document.getElementById('theme-light').classList.toggle('is-active', theme === 'light');
+      if (save) {
+        try { localStorage.setItem('rd_theme', theme); } catch (e) {}
+        idbPutBatch('settings', [{ key: 'theme', value: theme }]);
+      }
+    }
+
+    /* =====================================================================
+       5. НОРМАЛИЗАЦИЯ E.164 И ЧАНКОВАЯ ОБРАБОТКА (ДО 10 000)
+       ===================================================================== */
+    function normalizeRussianPhone(raw) {
+      if (raw === null || raw === undefined) return null;
+      const digits = String(raw).replace(/\D/g, '');
+      if (digits.length === 11 && (digits.startsWith('7') || digits.startsWith('8'))) {
+        return '+7' + digits.slice(1);
+      }
+      if (digits.length === 10 && digits.startsWith('9')) {
+        return '+7' + digits;
+      }
+      return null;
+    }
+
+    function yieldToMain() {
+      return new Promise(resolve => setTimeout(resolve, 0));
+    }
+
+    async function processBatch(rawItems, sourceLabel) {
+      if (isProcessing) {
+        showToast('Дождитесь завершения текущей обработки');
+        return;
+      }
+
+      const cleanedAll = rawItems
+        .map(v => (v === null || v === undefined ? '' : String(v).trim()))
+        .filter(Boolean);
+
+      if (cleanedAll.length === 0) {
+        showToast('Нет строк для обработки');
+        return;
+      }
+
+      let truncated = false;
+      const cleaned = cleanedAll.length > MAX_BATCH_LIMIT
+        ? (truncated = true, cleanedAll.slice(0, MAX_BATCH_LIMIT))
+        : cleanedAll;
+
+      isProcessing = true;
+      const progWrap = document.getElementById('import-progress');
+      const progFill = document.getElementById('progress-fill');
+      const progPct = document.getElementById('progress-pct');
+      const progLabel = document.getElementById('progress-label');
+
+      progWrap.classList.remove('hidden');
+      progFill.style.width = '0%';
+      progPct.textContent = '0%';
+      progLabel.textContent = `Обработка партии (${cleaned.length.toLocaleString('ru-RU')} строк)...`;
+
+      const batchSet = new Set();
+      const added = [];
+      const skippedDupes = [];
+      const invalidLines = [];
+      const now = new Date().toISOString();
+
+      for (let i = 0; i < cleaned.length; i += CHUNK_SIZE) {
+        const end = Math.min(i + CHUNK_SIZE, cleaned.length);
+        for (let j = i; j < end; j++) {
+          const normalized = normalizeRussianPhone(cleaned[j]);
+          if (!normalized) {
+            invalidLines.push(cleaned[j]);
+            continue;
+          }
+          if (phoneMap.has(normalized) || batchSet.has(normalized)) {
+            skippedDupes.push(normalized);
+          } else {
+            batchSet.add(normalized);
+            added.push({
+              phone: normalized,
+              source: sourceLabel,
+              addedAt: now,
+              tgStatus: blacklistSet.has(normalized) ? 'blacklist' : 'unchecked',
+              tgUsername: null,
+              tgActivity: null,
+              tgLine: null
+            });
+          }
+        }
+
+        const pct = Math.round((end / cleaned.length) * 85);
+        progFill.style.width = `${pct}%`;
+        progPct.textContent = `${pct}%`;
+        progLabel.textContent = `Обработано ${end.toLocaleString('ru-RU')} из ${cleaned.length.toLocaleString('ru-RU')}...`;
+        await yieldToMain();
+      }
+
+      if (added.length > 0) {
+        progLabel.textContent = 'Сохранение в IndexedDB...';
+        progFill.style.width = '92%';
+        progPct.textContent = '92%';
+        for (let i = 0; i < added.length; i++) {
+          phoneMap.set(added[i].phone, added[i]);
+        }
+        records = added.concat(records);
+        await idbPutBatch('phones', added);
+      }
+
+      const logItem = {
+        time: now,
+        source: `Импорт: ${sourceLabel}`,
+        total: cleaned.length,
+        added: added.length,
+        dupes: skippedDupes.length,
+        invalid: invalidLines.length
+      };
+      logs.unshift(logItem);
+      totalDupesAllTime += skippedDupes.length;
+      await idbPutBatch('logs', [logItem]);
+
+      lastSkippedDupes = skippedDupes;
+      lastInvalidLines = invalidLines;
+      currentPage = 1;
+
+      updateMetrics();
+      refreshSourceDropdown();
+      renderDatabase();
+      renderLogs();
+
+      progFill.style.width = '100%';
+      progPct.textContent = '100%';
+      setTimeout(() => progWrap.classList.add('hidden'), 220);
+      renderImportSummary(logItem, skippedDupes, invalidLines);
+
+      isProcessing = false;
+      const extra = truncated ? ' (обрезано до 10 000)' : '';
+      showToast(`Добавлено: ${added.length.toLocaleString('ru-RU')}, дублей: ${skippedDupes.length.toLocaleString('ru-RU')}${extra}`);
+    }
+
+    function renderImportSummary(logItem, skippedDupes, invalidLines) {
+      document.getElementById('import-summary').classList.remove('hidden');
+      document.getElementById('sum-total').textContent = logItem.total.toLocaleString('ru-RU');
+      document.getElementById('sum-added').textContent = logItem.added.toLocaleString('ru-RU');
+      document.getElementById('sum-dupes').textContent = logItem.dupes.toLocaleString('ru-RU');
+      document.getElementById('sum-invalid').textContent = logItem.invalid.toLocaleString('ru-RU');
+
+      const dupesDisc = document.getElementById('dupes-disclosure');
+      if (skippedDupes.length > 0) {
+        dupesDisc.classList.remove('hidden');
+        document.getElementById('sum-dupes-count').textContent = skippedDupes.length.toLocaleString('ru-RU');
+        const visible = skippedDupes.slice(0, REPORT_DOM_CAP);
+        document.getElementById('dupes-cap-note').textContent = skippedDupes.length > REPORT_DOM_CAP
+          ? `Показаны первые ${REPORT_DOM_CAP} из ${skippedDupes.length.toLocaleString('ru-RU')} дублей`
+          : `Показаны все дубли (${skippedDupes.length})`;
+        document.getElementById('dupes-list').innerHTML = visible.map(p => `<span class="chip">${escapeHtml(p)}</span>`).join('');
+      } else {
+        dupesDisc.classList.add('hidden');
+      }
+
+      const invDisc = document.getElementById('invalid-disclosure');
+      if (invalidLines.length > 0) {
+        invDisc.classList.remove('hidden');
+        document.getElementById('sum-invalid-count').textContent = invalidLines.length.toLocaleString('ru-RU');
+        const visibleInv = invalidLines.slice(0, REPORT_DOM_CAP);
+        document.getElementById('invalid-cap-note').textContent = invalidLines.length > REPORT_DOM_CAP
+          ? `Показаны первые ${REPORT_DOM_CAP} из ${invalidLines.length.toLocaleString('ru-RU')} строк`
+          : `Показаны все ошибочные строки (${invalidLines.length})`;
+        document.getElementById('invalid-list').innerHTML = visibleInv.map(p => `<span class="chip">${escapeHtml(p)}</span>`).join('');
+      } else {
+        invDisc.classList.add('hidden');
+      }
+    }
+
+    function copyLastDupes() {
+      if (lastSkippedDupes.length === 0) {
+        showToast('Список дублей пуст');
+        return;
+      }
+      copyText(lastSkippedDupes.join('\n'), `Скопировано дублей: ${lastSkippedDupes.length.toLocaleString('ru-RU')}`);
+    }
+
+    function updateMetrics() {
+      document.getElementById('metric-total').textContent = records.length.toLocaleString('ru-RU');
+      document.getElementById('metric-dupes').textContent = totalDupesAllTime.toLocaleString('ru-RU');
+      document.getElementById('metric-alive').textContent = aliveResults.length.toLocaleString('ru-RU');
+      document.getElementById('metric-blacklist').textContent = blacklistSet.size.toLocaleString('ru-RU');
+      document.getElementById('metric-last-run').textContent = logs.length > 0 ? formatShortTime(logs[0].time) : '-';
+
+      const eligible = records.filter(r => !blacklistSet.has(r.phone)).length;
+      if (document.getElementById('tg-source-mode').value === 'db') {
+        document.getElementById('tg-target-count').textContent = `Готово к проверке из базы (без ЧС): ${eligible.toLocaleString('ru-RU')} номеров`;
+      }
+    }
+
+    /* =====================================================================
+       6. ИМПОРТ: ФАЙЛЫ, РУЧНАЯ ВСТАВКА, ТЕСТЫ
+       ===================================================================== */
+    function getSourceLabel(fallback) {
+      const custom = document.getElementById('import-source-label').value.trim();
+      return custom || fallback;
+    }
+
+    function updateLineCounter() {
+      const raw = document.getElementById('manual-textarea').value.trim();
+      const count = raw ? raw.split(/[\r\n,;]+/).filter(s => s.trim() !== '').length : 0;
+      const counterWrap = document.getElementById('line-counter');
+      const valEl = document.getElementById('line-count-val');
+      const noteEl = document.getElementById('line-limit-note');
+
+      valEl.textContent = count.toLocaleString('ru-RU');
+      if (count > MAX_BATCH_LIMIT) {
+        counterWrap.classList.add('is-over');
+        noteEl.textContent = 'Будут обработаны первые 10 000 строк';
+      } else {
+        counterWrap.classList.remove('is-over');
+        noteEl.textContent = '';
+      }
+    }
+
+    function loadTest100() {
+      document.getElementById('manual-textarea').value = TEST_100_NUMBERS.join('\n');
+      const sourceInput = document.getElementById('import-source-label');
+      if (!sourceInput.value.trim()) sourceInput.value = 'ППшка / тест 100';
+      updateLineCounter();
+      showToast('Загружено 100 номеров (95 уникальных, 5 дублей)');
+    }
+
+    function loadTest10000() {
+      const prefixes = ['916', '925', '999', '903', '926', '985', '965', '977', '911', '921', '950', '905', '915', '981'];
+      const uniqueList = [];
+      const seen = new Set();
+
+      let seed = (Date.now() % 100000) + 17;
+      while (uniqueList.length < 9500) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const pref = prefixes[seed % prefixes.length];
+        const tail = String(1000000 + (seed % 9000000));
+        const phone = '+7' + pref + tail;
+        if (!seen.has(phone)) {
+          seen.add(phone);
+          uniqueList.push(phone);
+        }
+      }
+
+      const combined = uniqueList.slice();
+      for (let i = 0; i < 500; i++) {
+        combined.push(uniqueList[(i * 19) % 9500]);
+      }
+
+      document.getElementById('manual-textarea').value = combined.join('\n');
+      document.getElementById('import-source-label').value = 'ППшка / стресс-тест 10 000';
+      updateLineCounter();
+      showToast('Сгенерировано 10 000 номеров (9 500 уникальных, 500 дублей)');
+    }
+
+    function clearTextarea() {
+      document.getElementById('manual-textarea').value = '';
+      updateLineCounter();
+    }
+
+    function handleManualImport() {
+      const raw = document.getElementById('manual-textarea').value;
+      const items = raw.split(/[\r\n,;]+/);
+      processBatch(items, getSourceLabel('Ручной импорт'));
+    }
+
+    function setupDropzone() {
+      const dz = document.getElementById('dropzone');
+      const input = document.getElementById('file-input');
+
+      dz.addEventListener('click', () => input.click());
+      dz.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          input.click();
+        }
+      });
+
+      dz.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dz.classList.add('is-dragover');
+      });
+
+      dz.addEventListener('dragleave', () => dz.classList.remove('is-dragover'));
+
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dz.classList.remove('is-dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          parseUploadedFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      input.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          parseUploadedFile(e.target.files[0]);
+          input.value = '';
+        }
+      });
+    }
+
+    function parseUploadedFile(file) {
+      const ext = file.name.split('.').pop().toLowerCase();
+      const source = getSourceLabel(file.name);
+
+      if (ext === 'txt' || ext === 'csv') {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const items = String(e.target.result || '').split(/[\r\n,;]+/);
+          processBatch(items, source);
+        };
+        reader.readAsText(file);
+      } else if (ext === 'xlsx' || ext === 'xls') {
+        if (typeof XLSX === 'undefined') {
+          showToast('Библиотека XLSX недоступна. Используйте .txt или .csv');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+            const extracted = [];
+            wb.SheetNames.forEach(name => {
+              const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1 });
+              rows.forEach(row => {
+                if (Array.isArray(row)) {
+                  row.forEach(cell => {
+                    if (cell !== null && cell !== undefined && String(cell).trim() !== '') {
+                      extracted.push(String(cell));
+                    }
+                  });
+                }
+              });
+            });
+            processBatch(extracted, source);
+          } catch (err) {
+            showToast('Ошибка разбора файла Excel');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      } else {
+        showToast('Поддерживаются только .txt, .csv и .xlsx');
+      }
+    }
+
+    /* =====================================================================
+       7. ТАБЛИЦА БАЗЫ НОМЕРОВ: ПОИСК, ФИЛЬТРЫ, ПАГИНАЦИЯ, ЭКСПОРТ
+       ===================================================================== */
+    function refreshSourceDropdown() {
+      const select = document.getElementById('db-source-select');
+      const current = select.value;
+      const uniqueSources = [...new Set(records.map(r => r.source))].sort();
+
+      select.innerHTML = '<option value="ALL">Все источники</option>' +
+        uniqueSources.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+
+      select.value = uniqueSources.includes(current) ? current : 'ALL';
+    }
+
+    function onSearchInput() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        currentPage = 1;
+        renderDatabase();
+      }, 150);
+    }
+
+    function onFilterChange() {
+      currentPage = 1;
+      renderDatabase();
+    }
+
+    function onPageSizeChange() {
+      pageSize = Number(document.getElementById('db-page-size').value) || 100;
+      currentPage = 1;
+      renderDatabase();
+    }
+
+    function goToPage(page) {
+      currentPage = Math.min(Math.max(1, page), totalPages);
+      renderDatabase();
+    }
+
+    function getFilteredRecords() {
+      const query = document.getElementById('db-search').value.trim().toLowerCase();
+      const src = document.getElementById('db-source-select').value;
+      const st = document.getElementById('db-status-select').value;
+
+      return records.filter(rec => {
+        const bySource = src === 'ALL' || rec.source === src;
+        const isBl = blacklistSet.has(rec.phone) || rec.tgStatus === 'blacklist';
+        const isAlive = rec.tgStatus === 'alive';
+
+        let byStatus = true;
+        if (st === 'ALIVE') byStatus = isAlive;
+        else if (st === 'BLACKLIST') byStatus = isBl;
+        else if (st === 'UNCHECKED') byStatus = !isAlive && !isBl;
+
+        const byQuery = !query ||
+          rec.phone.toLowerCase().includes(query) ||
+          (rec.tgUsername && rec.tgUsername.toLowerCase().includes(query)) ||
+          rec.source.toLowerCase().includes(query);
+
+        return bySource && byStatus && byQuery;
+      });
+    }
+
+    function renderDatabase() {
+      const tbody = document.getElementById('db-tbody');
+      const empty = document.getElementById('db-empty');
+      const pgBar = document.getElementById('db-pagination');
+      const list = getFilteredRecords();
+
+      if (list.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        pgBar.classList.add('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      pgBar.classList.remove('hidden');
+
+      totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const startIdx = (currentPage - 1) * pageSize;
+      const endIdx = Math.min(startIdx + pageSize, list.length);
+      const slice = list.slice(startIdx, endIdx);
+
+      tbody.innerHTML = slice.map((rec, i) => {
+        const isBl = blacklistSet.has(rec.phone) || rec.tgStatus === 'blacklist';
+        let statusHtml = '<span class="status-tag">не проверен</span>';
+
+        if (isBl) {
+          statusHtml = '<span class="status-tag is-bl">в ЧС (нет ТГ)</span>';
+        } else if (rec.tgStatus === 'alive') {
+          const userPart = rec.tgUsername
+            ? `<a class="tg-link" href="https://t.me/${escapeHtml(rec.tgUsername)}" target="_blank" rel="noopener noreferrer">@${escapeHtml(rec.tgUsername)}</a>`
+            : '<span class="status-tag is-alive">есть ТГ</span>';
+          const actPart = rec.tgActivity
+            ? `<div style="font-size: 11px; color: var(--text-tertiary); margin-top: 2px;">${escapeHtml(rec.tgActivity)}</div>`
+            : '';
+          statusHtml = `${userPart}${actPart}`;
+        }
+
+        return `
+          <tr>
+            <td class="mono" style="color: var(--text-tertiary);">${(startIdx + i + 1).toLocaleString('ru-RU')}</td>
+            <td class="mono" style="font-weight: 500;">${escapeHtml(rec.phone)}</td>
+            <td>${statusHtml}</td>
+            <td><span class="source-tag">${escapeHtml(rec.source)}</span></td>
+            <td class="mono" style="font-size: 12px; color: var(--text-secondary);">${formatDate(rec.addedAt)}</td>
+            <td style="text-align: right; white-space: nowrap;">
+              <button class="icon-btn" type="button" title="Скопировать номер" onclick="copyText('${rec.phone}', 'Номер скопирован')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <rect x="9" y="9" width="11" height="11" />
+                  <path d="M5 15H4V4h11v1" />
+                </svg>
+              </button>
+              <button class="icon-btn is-danger" type="button" title="Удалить запись" onclick="deleteSingle('${rec.phone}')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M4 7h16" />
+                  <path d="M9 7V4h6v3" />
+                  <path d="M6 7l1 13h10l1-13" />
+                </svg>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('pg-info').textContent =
+        `Страница ${currentPage.toLocaleString('ru-RU')} из ${totalPages.toLocaleString('ru-RU')} (${(startIdx + 1).toLocaleString('ru-RU')}-${endIdx.toLocaleString('ru-RU')} из ${list.length.toLocaleString('ru-RU')})`;
+      document.getElementById('pg-first').disabled = currentPage <= 1;
+      document.getElementById('pg-prev').disabled = currentPage <= 1;
+      document.getElementById('pg-next').disabled = currentPage >= totalPages;
+      document.getElementById('pg-last').disabled = currentPage >= totalPages;
+    }
+
+    async function deleteSingle(phone) {
+      records = records.filter(r => r.phone !== phone);
+      phoneMap.delete(phone);
+      aliveResults = aliveResults.filter(a => a.phone !== phone);
+      await idbDelete('phones', phone);
+      updateMetrics();
+      refreshSourceDropdown();
+      renderDatabase();
+      renderTgResultsUI();
+      showToast(`Удалён номер ${phone}`);
+    }
+
+    function copyFilteredList() {
+      const list = getFilteredRecords();
+      if (list.length === 0) {
+        showToast('Список пуст');
+        return;
+      }
+      copyText(list.map(r => r.phone).join('\n'), `Скопировано номеров: ${list.length.toLocaleString('ru-RU')}`);
+    }
+
+    function exportDatabase(format) {
+      const list = getFilteredRecords();
+      if (list.length === 0) {
+        showToast('Нет записей для экспорта');
+        return;
+      }
+
+      const dateTag = new Date().toISOString().slice(0, 10);
+      if (format === 'txt') {
+        downloadFile(list.map(r => r.phone).join('\n'), `russian_drain_db_${dateTag}.txt`, 'text/plain;charset=utf-8');
+        showToast(`Экспортирован файл russian_drain_db_${dateTag}.txt`);
+        return;
+      }
+
+      if (typeof XLSX === 'undefined') {
+        showToast('Библиотека XLSX недоступна');
+        return;
+      }
+
+      const wb = XLSX.utils.book_new();
+      const mainRows = list.map(r => ({
+        Phone: r.phone,
+        TG_Status: blacklistSet.has(r.phone) ? 'blacklist' : (r.tgStatus || 'unchecked'),
+        Username: r.tgUsername ? '@' + r.tgUsername : '',
+        Activity: r.tgActivity || '',
+        Source: r.source,
+        Added_At: r.addedAt
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(mainRows), 'Database');
+
+      if (blacklistSet.size > 0) {
+        const blRows = Array.from(blacklistSet).map(p => ({ Blacklisted_Phone: p }));
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(blRows), 'Blacklist');
+      }
+
+      XLSX.writeFile(wb, `russian_drain_db_${dateTag}.xlsx`);
+      showToast(`Экспортирован файл russian_drain_db_${dateTag}.xlsx`);
+    }
+
+    function openClearModal() {
+      if (records.length === 0 && blacklistSet.size === 0) {
+        showToast('База уже пуста');
+        return;
+      }
+      document.getElementById('modal-clear').classList.remove('hidden');
+    }
+
+    async function confirmClearDatabase() {
+      records = [];
+      phoneMap.clear();
+      blacklistSet.clear();
+      aliveResults = [];
+      await Promise.all([idbClear('phones'), idbClear('blacklist')]);
+      currentPage = 1;
+      updateMetrics();
+      refreshSourceDropdown();
+      renderDatabase();
+      renderTgResultsUI();
+      closeModal('modal-clear');
+      showToast('База и ЧС очищены');
+    }
+
+    /* =====================================================================
+       8. МАССОВАЯ ПРОВЕРКА TELEGRAM (/api/check-batch + ДЕМО-РЕЖИМ)
+       ===================================================================== */
+    function setTgMode(mode, save = true) {
+      tgMode = mode;
+      document.getElementById('tg-mode-cloud').classList.toggle('is-active', mode === 'cloud');
+      document.getElementById('tg-mode-demo').classList.toggle('is-active', mode === 'demo');
+      document.getElementById('tg-error-box').classList.add('hidden');
+      if (save) {
+        idbPutBatch('settings', [{ key: 'tg_mode', value: mode }]);
+      }
+    }
+
+    function onTgSourceModeChange() {
+      const mode = document.getElementById('tg-source-mode').value;
+      document.getElementById('tg-manual-wrap').classList.toggle('hidden', mode !== 'manual');
+      if (mode === 'manual') {
+        document.getElementById('tg-target-count').textContent = 'Будут проверены валидные номера из поля выше (без ЧС)';
+      } else {
+        updateMetrics();
+      }
+    }
+
+    function switchResultsTab(tab) {
+      const isAlive = tab === 'alive';
+      document.getElementById('res-tab-alive').classList.toggle('is-active', isAlive);
+      document.getElementById('res-tab-blacklist').classList.toggle('is-active', !isAlive);
+      document.getElementById('panel-alive').classList.toggle('hidden', !isAlive);
+      document.getElementById('panel-blacklist').classList.toggle('hidden', isAlive);
+    }
+
+    function formatAliveLine(phone, username, activity) {
+      const userPart = username ? `@${username} (https://t.me/${username})` : 'нет юза';
+      return `${phone} - ${userPart} - ${activity || 'активен'}`;
+    }
+
+    function getTargetPhonesForTgCheck() {
+      const mode = document.getElementById('tg-source-mode').value;
+      if (mode === 'manual') {
+        const raw = document.getElementById('tg-manual-input').value;
+        const items = raw.split(/[\r\n,;]+/);
+        const unique = new Set();
+        items.forEach(item => {
+          const norm = normalizeRussianPhone(item);
+          if (norm && !blacklistSet.has(norm)) unique.add(norm);
+        });
+        return Array.from(unique).slice(0, MAX_BATCH_LIMIT);
+      }
+
+      return records
+        .filter(r => !blacklistSet.has(r.phone))
+        .map(r => r.phone)
+        .slice(0, MAX_BATCH_LIMIT);
+    }
+
+    function cancelTgPolling() {
+      pollAbortFlag = true;
+      activePolling = false;
+      document.getElementById('tg-polling-box').classList.add('hidden');
+      const btn = document.getElementById('btn-run-tg-batch');
+      btn.disabled = false;
+      btn.textContent = 'Запустить проверку пачки';
+      showToast('Ожидание задачи остановлено');
+    }
+
+    async function startTgBatchVerification() {
+      if (activePolling) return;
+
+      const phones = getTargetPhonesForTgCheck();
+      if (phones.length === 0) {
+        showToast('Нет номеров для проверки (база пуста или все номера уже в ЧС)');
+        return;
+      }
+
+      const taskType = document.getElementById('tg-task-type').value;
+      const btn = document.getElementById('btn-run-tg-batch');
+      const pollBox = document.getElementById('tg-polling-box');
+      const pollTitle = document.getElementById('tg-poll-title');
+      const pollSub = document.getElementById('tg-poll-sub');
+      const errBox = document.getElementById('tg-error-box');
+
+      errBox.classList.add('hidden');
+      pollBox.classList.remove('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Проверка выполняется...';
+      activePolling = true;
+      pollAbortFlag = false;
+
+      let aliveBatch = [];
+      let blacklistBatch = [];
+
+      try {
+        if (tgMode === 'demo') {
+          pollTitle.textContent = `Демо-прогон (${phones.length.toLocaleString('ru-RU')} номеров)...`;
+          pollSub.textContent = 'Симуляция ответа CheckNumber.AI (tg_active)';
+          await new Promise(r => setTimeout(r, 650));
+          if (pollAbortFlag) return;
+
+          const handles = ['alex_dev', 'nikita_cpa', 'dmitry_m', 'max_flow', 'sergey_k', 'v_orlov', 'artem_tg', 'kate_smm'];
+          const activities = [
+            'в сети',
+            'был(а) сегодня в 14:20 (1 дн.)',
+            'был(а) недавно (2 дн.)',
+            'был(а) 01.12.2026 (1 дн.)',
+            'был(а) на этой неделе (4 дн.)'
+          ];
+
+          phones.forEach((phone, idx) => {
+            const tailNum = Number(phone.slice(-3)) || idx;
+            // ~55% живых аккаунтов, ~45% уходят в ЧС
+            if (tailNum % 100 < 55) {
+              const hasUsername = tailNum % 5 !== 0;
+              const username = hasUsername ? `${handles[tailNum % handles.length]}_${tailNum}` : null;
+              const activity = taskType === 'tg' ? 'зарегистрирован' : activities[tailNum % activities.length];
+              aliveBatch.push({
+                phone,
+                username,
+                link: username ? `https://t.me/${username}` : null,
+                activity,
+                line: formatAliveLine(phone, username, activity)
+              });
+            } else {
+              blacklistBatch.push(phone);
+            }
+          });
+        } else {
+          // Облачный прогон через /api/check-batch и опрос /api/check-batch/{task_id}
+          pollTitle.textContent = `Отправка пачки (${phones.length.toLocaleString('ru-RU')} номеров) в CheckNumber.AI...`;
+          pollSub.textContent = 'POST /api/check-batch';
+
+          const createResp = await fetch('/api/check-batch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phones, task_type: taskType })
+          });
+
+          if (!createResp.ok) {
+            throw new Error(`HTTP ${createResp.status}`);
+          }
+
+          const createData = await createResp.json();
+          const taskId = createData.task_id;
+          if (!taskId) {
+            throw new Error('Сервер не вернул task_id');
+          }
+
+          let attempts = 0;
+          while (!pollAbortFlag) {
+            attempts++;
+            pollTitle.textContent = `Облако обрабатывает задачу #${taskId}...`;
+            pollSub.textContent = `Опрос статуса (попытка ${attempts}) — ожидаем статус exported`;
+
+            await new Promise(r => setTimeout(r, 3000));
+            if (pollAbortFlag) return;
+
+            const pollResp = await fetch(`/api/check-batch/${encodeURIComponent(taskId)}`);
+            if (!pollResp.ok) {
+              throw new Error(`Ошибка опроса HTTP ${pollResp.status}`);
+            }
+
+            const pollData = await pollResp.json();
+            if (pollData.ready) {
+              aliveBatch = (pollData.alive || []).map(item => ({
+                phone: item.phone,
+                username: item.username || null,
+                link: item.link || (item.username ? `https://t.me/${item.username}` : null),
+                activity: item.lastseen || item.activedays || 'активен',
+                line: item.line || formatAliveLine(item.phone, item.username, item.lastseen || 'активен')
+              }));
+              blacklistBatch = pollData.blacklist || [];
+              break;
+            }
+          }
+        }
+      } catch (err) {
+        activePolling = false;
+        pollBox.classList.add('hidden');
+        errBox.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Запустить проверку пачки';
+        showToast('Ошибка связи с облачным API');
+        return;
+      }
+
+      if (pollAbortFlag) return;
+
+      // Сохраняем результаты в базу, живой список и чёрный список
+      const now = new Date().toISOString();
+      const updatedPhones = [];
+      const newBlItems = [];
+      const aliveMap = new Map(aliveResults.map(a => [a.phone, a]));
+
+      aliveBatch.forEach(item => {
+        aliveMap.set(item.phone, item);
+        if (phoneMap.has(item.phone)) {
+          const rec = phoneMap.get(item.phone);
+          rec.tgStatus = 'alive';
+          rec.tgUsername = item.username;
+          rec.tgActivity = item.activity;
+          rec.tgLine = item.line;
+          updatedPhones.push(rec);
+        } else {
+          const newRec = {
+            phone: item.phone,
+            source: 'Проверка ТГ',
+            addedAt: now,
+            tgStatus: 'alive',
+            tgUsername: item.username,
+            tgActivity: item.activity,
+            tgLine: item.line
+          };
+          phoneMap.set(item.phone, newRec);
+          records.unshift(newRec);
+          updatedPhones.push(newRec);
+        }
+      });
+
+      blacklistBatch.forEach(phone => {
+        if (!blacklistSet.has(phone)) {
+          blacklistSet.add(phone);
+          newBlItems.push({ phone, addedAt: now });
+        }
+        aliveMap.delete(phone);
+        if (phoneMap.has(phone)) {
+          const rec = phoneMap.get(phone);
+          rec.tgStatus = 'blacklist';
+          rec.tgUsername = null;
+          rec.tgActivity = null;
+          rec.tgLine = null;
+          updatedPhones.push(rec);
+        }
+      });
+
+      aliveResults = Array.from(aliveMap.values());
+
+      await Promise.all([
+        idbPutBatch('phones', updatedPhones),
+        idbPutBatch('blacklist', newBlItems)
+      ]);
+
+      const logItem = {
+        time: now,
+        source: tgMode === 'demo' ? `Проверка ТГ (демо, ${taskType})` : `CheckNumber.AI (${taskType})`,
+        total: phones.length,
+        added: aliveBatch.length,
+        dupes: blacklistBatch.length,
+        invalid: 0
+      };
+      logs.unshift(logItem);
+      await idbPutBatch('logs', [logItem]);
+
+      activePolling = false;
+      pollBox.classList.add('hidden');
+      btn.disabled = false;
+      btn.textContent = 'Запустить проверку пачки';
+
+      updateMetrics();
+      refreshSourceDropdown();
+      renderDatabase();
+      renderTgResultsUI();
+      renderLogs();
+
+      showToast(`Готово! Живых ТГ: ${aliveBatch.length.toLocaleString('ru-RU')}, в ЧС: ${blacklistBatch.length.toLocaleString('ru-RU')}`);
+    }
+
+    function renderTgResultsUI() {
+      document.getElementById('badge-alive-count').textContent = aliveResults.length.toLocaleString('ru-RU');
+      document.getElementById('badge-bl-count').textContent = blacklistSet.size.toLocaleString('ru-RU');
+
+      const previewBox = document.getElementById('alive-lines-preview');
+      const aliveTbody = document.getElementById('alive-tbody');
+      const aliveEmpty = document.getElementById('alive-empty');
+
+      if (aliveResults.length === 0) {
+        previewBox.textContent = 'Список пуст. Запустите проверку пачки выше.';
+        aliveTbody.innerHTML = '';
+        aliveEmpty.classList.remove('hidden');
+      } else {
+        previewBox.textContent = aliveResults.slice(0, 300).map(r => r.line).join('\n') +
+          (aliveResults.length > 300 ? `\n... и ещё ${aliveResults.length - 300} строк (доступны при копировании и экспорте)` : '');
+        aliveEmpty.classList.add('hidden');
+        aliveTbody.innerHTML = aliveResults.slice(0, 200).map((item, idx) => {
+          const userHtml = item.username
+            ? `<a class="tg-link" href="https://t.me/${escapeHtml(item.username)}" target="_blank" rel="noopener noreferrer">@${escapeHtml(item.username)}</a>`
+            : '<span style="color: var(--text-tertiary);">нет юза</span>';
+          return `
+            <tr>
+              <td class="mono" style="color: var(--text-tertiary);">${idx + 1}</td>
+              <td class="mono" style="font-weight: 500;">${escapeHtml(item.phone)}</td>
+              <td>${userHtml}</td>
+              <td class="mono" style="font-size: 12px; color: var(--text-secondary);">${escapeHtml(item.activity || '-')}</td>
+              <td style="text-align: right;">
+                <button class="btn btn-sm" type="button" onclick="copySingleAlive(${idx})">Копировать</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const blChips = document.getElementById('blacklist-chips');
+      const blEmpty = document.getElementById('blacklist-empty');
+      if (blacklistSet.size === 0) {
+        blChips.innerHTML = '';
+        blEmpty.classList.remove('hidden');
+      } else {
+        blEmpty.classList.add('hidden');
+        const arr = Array.from(blacklistSet);
+        blChips.innerHTML = arr.slice(0, 400).map(p => `<span class="chip is-bl">${escapeHtml(p)}</span>`).join('') +
+          (arr.length > 400 ? `<span class="chip">+ ещё ${(arr.length - 400).toLocaleString('ru-RU')}</span>` : '');
+      }
+    }
+
+    function copySingleAlive(idx) {
+      const item = aliveResults[idx];
+      if (!item) return;
+      copyText(item.line, 'Строка скопирована');
+    }
+
+    function copyAliveLines() {
+      if (aliveResults.length === 0) {
+        showToast('Список живых аккаунтов пуст');
+        return;
+      }
+      copyText(aliveResults.map(r => r.line).join('\n'), `Скопировано строк: ${aliveResults.length.toLocaleString('ru-RU')}`);
+    }
+
+    function exportTgResults(format) {
+      if (aliveResults.length === 0 && blacklistSet.size === 0) {
+        showToast('Нет результатов для экспорта');
+        return;
+      }
+
+      const dateTag = new Date().toISOString().slice(0, 10);
+      if (format === 'txt') {
+        if (aliveResults.length === 0) {
+          showToast('Список живых аккаунтов пуст');
+          return;
+        }
+        downloadFile(aliveResults.map(r => r.line).join('\n'), `tg_alive_${dateTag}.txt`, 'text/plain;charset=utf-8');
+        showToast(`Сохранён файл tg_alive_${dateTag}.txt`);
+        return;
+      }
+
+      if (typeof XLSX === 'undefined') {
+        showToast('Библиотека XLSX недоступна');
+        return;
+      }
+
+      const wb = XLSX.utils.book_new();
+      const aliveRows = aliveResults.map(r => ({
+        Phone: r.phone,
+        Username: r.username ? '@' + r.username : '',
+        Link: r.link || '',
+        Activity: r.activity || '',
+        Formatted_Line: r.line
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(aliveRows.length ? aliveRows : [{ Info: 'Нет живых аккаунтов' }]), 'Alive_TG');
+
+      const blRows = Array.from(blacklistSet).map(p => ({ Blacklisted_Phone: p }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(blRows.length ? blRows : [{ Info: 'ЧС пуст' }]), 'Blacklist');
+
+      XLSX.writeFile(wb, `russian_drain_tg_${dateTag}.xlsx`);
+      showToast(`Сохранён файл russian_drain_tg_${dateTag}.xlsx`);
+    }
+
+    function copyBlacklist() {
+      if (blacklistSet.size === 0) {
+        showToast('Чёрный список пуст');
+        return;
+      }
+      copyText(Array.from(blacklistSet).join('\n'), `Скопировано номеров из ЧС: ${blacklistSet.size.toLocaleString('ru-RU')}`);
+    }
+
+    async function clearBlacklist() {
+      if (blacklistSet.size === 0) {
+        showToast('Чёрный список уже пуст');
+        return;
+      }
+      blacklistSet.clear();
+      const updated = [];
+      records.forEach(r => {
+        if (r.tgStatus === 'blacklist') {
+          r.tgStatus = 'unchecked';
+          updated.push(r);
+        }
+      });
+      await Promise.all([idbClear('blacklist'), idbPutBatch('phones', updated)]);
+      updateMetrics();
+      renderDatabase();
+      renderTgResultsUI();
+      showToast('Чёрный список очищен');
+    }
+
+    /* =====================================================================
+       9. ЖУРНАЛ ОПЕРАЦИЙ
+       ===================================================================== */
+    function renderLogs() {
+      const tbody = document.getElementById('log-tbody');
+      const empty = document.getElementById('log-empty');
+
+      if (logs.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      tbody.innerHTML = logs.map(item => `
+        <tr>
+          <td class="mono" style="font-size: 12px; color: var(--text-secondary);">${formatDate(item.time)}</td>
+          <td><span class="source-tag">${escapeHtml(item.source)}</span></td>
+          <td class="mono">${item.total.toLocaleString('ru-RU')}</td>
+          <td class="mono" style="color: var(--status-ok);">+${item.added.toLocaleString('ru-RU')}</td>
+          <td class="mono" style="color: var(--status-warn);">${item.dupes.toLocaleString('ru-RU')}</td>
+          <td class="mono" style="color: var(--status-err);">${item.invalid.toLocaleString('ru-RU')}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function clearLogs() {
+      if (logs.length === 0) {
+        showToast('Журнал уже пуст');
+        return;
+      }
+      logs = [];
+      totalDupesAllTime = 0;
+      await idbClear('logs');
+      renderLogs();
+      updateMetrics();
+      showToast('Журнал очищен');
+    }
+
+    /* =====================================================================
+       10. ЮРИДИЧЕСКИЕ ШТОРКИ И УТИЛИТЫ
+       ===================================================================== */
+    function openLegalModal(type) {
+      const titleEl = document.getElementById('legal-modal-title');
+      const bodyEl = document.getElementById('legal-modal-body');
+
+      if (type === 'privacy') {
+        titleEl.textContent = 'Политика данных';
+        bodyEl.innerHTML = `
+          <p>Платформа Russian Drain INC предназначена для внутреннего учёта, нормализации и дедупликации клиентских телефонных номеров, полученных при наличии согласия субъектов персональных данных.</p>
+          <p>Загруженные списки, чёрный список и журнал операций хранятся локально в IndexedDB браузера.</p>
+          <p>Оператор базы самостоятельно обеспечивает законность обработки контактов и их удаление по требованию субъекта.</p>
+        `;
+      } else {
+        titleEl.textContent = 'Оферта';
+        bodyEl.innerHTML = `
+          <p>Настоящая оферта определяет условия использования веб-инструмента Russian Drain INC для управления клиентской базой и верификации контактов.</p>
+          <p>Инструмент выполняет приведение номеров к формату E.164 (+7), исключение дубликатов, пакетную проверку через облачный API и экспорт в форматы TXT и XLSX.</p>
+          <p>Использование инструмента для обработки нелегально полученных баз или нарушения законодательства о персональных данных запрещено.</p>
+        `;
+      }
+
+      document.getElementById('modal-legal').classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) backdrop.classList.add('hidden');
+      });
+    });
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function copyText(text, successMsg) {
+      const el = document.createElement('textarea');
+      el.value = text;
+      el.style.position = 'fixed';
+      el.style.opacity = '0';
+      document.body.appendChild(el);
+      el.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast('Ошибка копирования');
+      } finally {
+        document.body.removeChild(el);
+      }
+    }
+
+    function formatDate(iso) {
+      const d = new Date(iso);
+      return d.toLocaleString('ru-RU', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function formatShortTime(iso) {
+      const d = new Date(iso);
+      return d.toLocaleTimeString('ru-RU', {
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('is-visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('is-visible');
+      }, 2600);
+    }
+  </script>
+</body>
+</html>
