@@ -1414,6 +1414,8 @@
             <button class="theme-btn" id="theme-light" type="button" onclick="setTheme('light')">Светлая</button>
           </div>
 
+          <button class="btn btn-sm" id="nav-auth-btn" type="button" onclick="openAuthModal('login')">Войти</button>
+
           <a href="#workspace" class="btn btn-sm btn-primary">Начать работу →</a>
         </div>
       </div>
@@ -1899,6 +1901,50 @@
       <div class="modal-actions">
         <button class="btn btn-primary" type="button" onclick="closeModal('modal-legal')">Закрыть</button>
       </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО АВТОРИЗАЦИИ -->
+  <div id="modal-auth" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-sheet">
+      <h3 class="modal-title" id="auth-modal-title">Вход в аккаунт</h3>
+
+      <div class="mode-switch" style="margin-bottom: 16px;">
+        <button class="mode-btn is-active" id="auth-tab-login" type="button" onclick="switchAuthTab('login')">Вход</button>
+        <button class="mode-btn" id="auth-tab-register" type="button" onclick="switchAuthTab('register')">Регистрация</button>
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label class="field-label">Способ</label>
+        <div class="mode-switch">
+          <button class="mode-btn is-active" id="auth-method-email" type="button" onclick="switchAuthMethod('email')">Почта</button>
+          <button class="mode-btn" id="auth-method-tg" type="button" onclick="switchAuthMethod('tg')">Telegram</button>
+        </div>
+      </div>
+
+      <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+        <div style="margin-bottom: 12px;">
+          <label class="field-label" id="auth-login-label" for="auth-identifier">Email</label>
+          <input id="auth-identifier" class="input" type="email" placeholder="you@example.com" required />
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <label class="field-label" for="auth-password">Пароль</label>
+          <input id="auth-password" class="input" type="password" placeholder="Минимум 6 символов" minlength="6" required />
+        </div>
+
+        <div id="auth-confirm-wrap" class="hidden" style="margin-bottom: 14px;">
+          <label class="field-label" for="auth-password-confirm">Повторите пароль</label>
+          <input id="auth-password-confirm" class="input" type="password" placeholder="Повторите пароль" minlength="6" />
+        </div>
+
+        <div id="auth-error" class="hidden" style="color: var(--status-err); font-size: 12px; margin-bottom: 12px;"></div>
+
+        <div class="modal-actions">
+          <button class="btn" type="button" onclick="closeModal('modal-auth')">Отмена</button>
+          <button class="btn btn-primary" id="auth-submit-btn" type="submit">Войти</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -3571,6 +3617,140 @@
         toast.classList.remove('is-visible');
       }, 2600);
     }
+
+    /* =====================================================================
+       11. АВТОРИЗАЦИЯ И РЕГИСТРАЦИЯ (EMAIL / TELEGRAM + ПАРОЛЬ)
+       ===================================================================== */
+    const AUTH_USERS_KEY = 'rd_users_v1';
+    const AUTH_SESSION_KEY = 'rd_session_v1';
+    let authTab = 'login';      // 'login' | 'register'
+    let authMethod = 'email';   // 'email' | 'tg'
+
+    async function hashPassword(password) {
+      if (window.crypto && window.crypto.subtle) {
+        const data = new TextEncoder().encode(password);
+        const hashBuf = await crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      // Простой фоллбэк, если файл открыт локально без HTTPS/crypto.subtle
+      let h = 2166136261;
+      for (let i = 0; i < password.length; i++) {
+        h ^= password.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return 'fb_' + (h >>> 0).toString(16);
+    }
+
+    function getStoredUsers() {
+      try { return JSON.parse(localStorage.getItem(AUTH_USERS_KEY) || '[]'); } catch { return []; }
+    }
+
+    function getCurrentUser() {
+      try { return JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || 'null'); } catch { return null; }
+    }
+
+    function updateAuthUI() {
+      const user = getCurrentUser();
+      const btn = document.getElementById('nav-auth-btn');
+      if (!btn) return;
+
+      if (user) {
+        btn.textContent = `${user.identifier} (Выйти)`;
+        btn.onclick = logoutUser;
+      } else {
+        btn.textContent = 'Войти';
+        btn.onclick = () => openAuthModal('login');
+      }
+    }
+
+    function openAuthModal(tab = 'login') {
+      switchAuthTab(tab);
+      document.getElementById('auth-form').reset();
+      document.getElementById('auth-error').classList.add('hidden');
+      document.getElementById('modal-auth').classList.remove('hidden');
+    }
+
+    function switchAuthTab(tab) {
+      authTab = tab;
+      const isReg = tab === 'register';
+      document.getElementById('auth-modal-title').textContent = isReg ? 'Регистрация' : 'Вход в аккаунт';
+      document.getElementById('auth-submit-btn').textContent = isReg ? 'Создать аккаунт' : 'Войти';
+      document.getElementById('auth-tab-login').classList.toggle('is-active', !isReg);
+      document.getElementById('auth-tab-register').classList.toggle('is-active', isReg);
+      document.getElementById('auth-confirm-wrap').classList.toggle('hidden', !isReg);
+      document.getElementById('auth-password-confirm').required = isReg;
+      document.getElementById('auth-error').classList.add('hidden');
+    }
+
+    function switchAuthMethod(method) {
+      authMethod = method;
+      const isTg = method === 'tg';
+      document.getElementById('auth-method-email').classList.toggle('is-active', !isTg);
+      document.getElementById('auth-method-tg').classList.toggle('is-active', isTg);
+
+      const label = document.getElementById('auth-login-label');
+      const input = document.getElementById('auth-identifier');
+      label.textContent = isTg ? 'Telegram (@username)' : 'Email';
+      input.type = isTg ? 'text' : 'email';
+      input.placeholder = isTg ? '@username' : 'you@example.com';
+      input.value = '';
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('auth-error');
+      errEl.classList.add('hidden');
+
+      let identifier = document.getElementById('auth-identifier').value.trim().toLowerCase();
+      const password = document.getElementById('auth-password').value;
+      const confirmPass = document.getElementById('auth-password-confirm').value;
+
+      if (authMethod === 'tg' && !identifier.startsWith('@')) {
+        identifier = '@' + identifier;
+      }
+
+      const users = getStoredUsers();
+      const passHash = await hashPassword(password);
+
+      if (authTab === 'register') {
+        if (password !== confirmPass) {
+          errEl.textContent = 'Пароли не совпадают';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (users.some(u => u.identifier === identifier)) {
+          errEl.textContent = 'Такой аккаунт уже зарегистрирован';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const newUser = { identifier, method: authMethod, passHash, createdAt: new Date().toISOString() };
+        users.push(newUser);
+        localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(users));
+        localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({ identifier, method: authMethod }));
+        updateAuthUI();
+        closeModal('modal-auth');
+        showToast(`Аккаунт ${identifier} создан`);
+      } else {
+        const found = users.find(u => u.identifier === identifier && u.passHash === passHash);
+        if (!found) {
+          errEl.textContent = 'Неверный логин или пароль';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({ identifier: found.identifier, method: found.method }));
+        updateAuthUI();
+        closeModal('modal-auth');
+        showToast(`С возвращением, ${found.identifier}`);
+      }
+    }
+
+    function logoutUser() {
+      localStorage.removeItem(AUTH_SESSION_KEY);
+      updateAuthUI();
+      showToast('Вы вышли из аккаунта');
+    }
+
+    window.addEventListener('DOMContentLoaded', updateAuthUI);
   </script>
 </body>
 </html>
